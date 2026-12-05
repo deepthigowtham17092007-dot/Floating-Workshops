@@ -9,6 +9,7 @@ const puzzleProgress = document.querySelector('#puzzle-progress');
 const progressLabel = document.querySelector('#progress-label');
 const completionOverlay = document.querySelector('#completion-overlay');
 const restartButton = document.querySelector('#restart-button');
+const soundToggle = document.querySelector('#sound-toggle');
 
 const width = canvas.width;
 const height = canvas.height;
@@ -76,6 +77,9 @@ let assembledParts = 0;
 let assemblyRequested = false;
 let messageTimeRemaining = 0;
 let levelComplete = false;
+let soundEnabled = true;
+let audioContext = null;
+const collectionEffects = [];
 
 const player = {
   x: 74,
@@ -155,6 +159,7 @@ function setDimension(nextDimension) {
   };
   dimensionReadout.dataset.dimension = dimension;
   dimensionName.textContent = dimension.toUpperCase();
+  playSound('dimension');
 }
 
 function handleKeyDown(event) {
@@ -194,6 +199,63 @@ window.addEventListener('keydown', handleKeyDown);
 window.addEventListener('keyup', handleKeyUp);
 window.addEventListener('blur', () => keys.clear());
 restartButton.addEventListener('click', restartGame);
+soundToggle.addEventListener('click', toggleSound);
+
+function toggleSound() {
+  soundEnabled = !soundEnabled;
+  soundToggle.setAttribute('aria-pressed', String(soundEnabled));
+  soundToggle.textContent = soundEnabled ? 'SOUND ON' : 'SOUND OFF';
+  soundToggle.title = soundEnabled ? 'Turn sound effects off' : 'Turn sound effects on';
+}
+
+function playSound(type) {
+  if (!soundEnabled) return;
+
+  const AudioContextConstructor = window.AudioContext || window.webkitAudioContext;
+  if (!AudioContextConstructor) return;
+
+  const sounds = {
+    collect: [
+      { frequency: 620, endFrequency: 860, delay: 0, duration: 0.12, volume: 0.09 },
+      { frequency: 900, endFrequency: 1120, delay: 0.09, duration: 0.14, volume: 0.06 },
+    ],
+    dimension: [
+      { frequency: 360, endFrequency: 560, delay: 0, duration: 0.16, volume: 0.07 },
+      { frequency: 560, endFrequency: 760, delay: 0.1, duration: 0.18, volume: 0.05 },
+    ],
+    complete: [
+      { frequency: 520, endFrequency: 650, delay: 0, duration: 0.2, volume: 0.07 },
+      { frequency: 660, endFrequency: 820, delay: 0.14, duration: 0.24, volume: 0.07 },
+      { frequency: 820, endFrequency: 1040, delay: 0.3, duration: 0.42, volume: 0.08 },
+    ],
+  };
+
+  try {
+    if (!audioContext) audioContext = new AudioContextConstructor();
+    if (audioContext.state === 'suspended') audioContext.resume().catch(() => undefined);
+
+    const startTime = audioContext.currentTime;
+    for (const note of sounds[type] || []) {
+      const oscillator = audioContext.createOscillator();
+      const volume = audioContext.createGain();
+      const noteStart = startTime + note.delay;
+      const noteEnd = noteStart + note.duration;
+
+      oscillator.type = 'sine';
+      oscillator.frequency.setValueAtTime(note.frequency, noteStart);
+      oscillator.frequency.exponentialRampToValueAtTime(note.endFrequency, noteEnd);
+      volume.gain.setValueAtTime(0.0001, noteStart);
+      volume.gain.exponentialRampToValueAtTime(note.volume, noteStart + 0.015);
+      volume.gain.exponentialRampToValueAtTime(0.0001, noteEnd);
+      oscillator.connect(volume);
+      volume.connect(audioContext.destination);
+      oscillator.start(noteStart);
+      oscillator.stop(noteEnd);
+    }
+  } catch {
+    audioContext = null;
+  }
+}
 
 function updatePlatforms(delta) {
   for (const platform of platforms) {
@@ -226,6 +288,7 @@ function update(delta) {
   if (levelComplete) return;
 
   updateGameMessage(delta);
+  updateCollectionEffects(delta);
 
   const standingPlatform = player.groundedPlatform;
   if (
@@ -335,8 +398,28 @@ function updateCollectibles() {
     if (touching) {
       part.collected = true;
       collectedParts += 1;
+      collectionEffects.push({
+        x: part.x + part.width / 2,
+        y: part.y + part.height / 2,
+        dimension: part.dimension,
+        age: 0,
+        duration: 0.55,
+      });
       updatePartsHud();
+      playSound('collect');
       showGameMessage(`PART COLLECTED: ${part.name}  ·  ${collectedParts}/${requiredParts}`, 'collected');
+    }
+  }
+}
+
+function updateCollectionEffects(delta) {
+  for (const effect of collectionEffects) {
+    effect.age += delta;
+  }
+
+  for (let index = collectionEffects.length - 1; index >= 0; index -= 1) {
+    if (collectionEffects[index].age >= collectionEffects[index].duration) {
+      collectionEffects.splice(index, 1);
     }
   }
 }
@@ -381,6 +464,7 @@ function processAssemblyRequest() {
 
 function completeLevel() {
   levelComplete = true;
+  playSound('complete');
   keys.clear();
   messageTimeRemaining = 0;
   gameMessage.hidden = true;
@@ -395,6 +479,7 @@ function restartGame() {
   assembledParts = 0;
   levelComplete = false;
   messageTimeRemaining = 0;
+  collectionEffects.length = 0;
   gameMessage.hidden = true;
   completionOverlay.hidden = true;
 
@@ -1107,12 +1192,32 @@ function drawPlatforms(palette, activeDimension) {
       context.fillRect(platform.x + platform.width - 18, platform.y + platform.height, 2, 12);
     }
 
+    if (platform.drift) {
+      const markerX = platform.x + platform.width / 2;
+      context.strokeStyle = platformPalette.accentLight;
+      context.lineWidth = 2;
+      context.beginPath();
+      if (platform.drift.direction > 0) {
+        context.moveTo(markerX - 5, platform.y + 13);
+        context.lineTo(markerX, platform.y + 10);
+        context.lineTo(markerX - 5, platform.y + 7);
+      } else {
+        context.moveTo(markerX + 5, platform.y + 13);
+        context.lineTo(markerX, platform.y + 10);
+        context.lineTo(markerX + 5, platform.y + 7);
+      }
+      context.stroke();
+    }
+
     context.restore();
   }
 }
 
 function drawPlayer(palette, time) {
-  const bob = player.grounded && Math.abs(player.velocityX) > 0 ? Math.sin(time / 75) * 2 : 0;
+  const isWalking = player.grounded && Math.abs(player.velocityX) > 15;
+  const stride = isWalking ? Math.sin(time / 65) * 3 : 0;
+  const armSwing = isWalking ? Math.sin(time / 65 + Math.PI) * 2 : 0;
+  const bob = isWalking ? Math.abs(Math.sin(time / 65)) * 2 : 0;
   const x = Math.round(player.x);
   const y = Math.round(player.y + bob);
   const centerX = x + player.width / 2;
@@ -1123,14 +1228,17 @@ function drawPlayer(palette, time) {
   context.fill();
 
   context.fillStyle = '#344341';
-  context.fillRect(x + 5, y + 37, 8, 12);
-  context.fillRect(x + 18, y + 37, 8, 12);
+  context.fillRect(x + 5, y + 36 + stride, 8, 13);
+  context.fillRect(x + 18, y + 36 - stride, 8, 13);
   context.fillStyle = '#283b3c';
-  context.fillRect(x + 3, y + 46, 11, 4);
-  context.fillRect(x + 17, y + 46, 11, 4);
+  context.fillRect(x + 3, y + 46 + stride, 11, 4);
+  context.fillRect(x + 17, y + 46 - stride, 11, 4);
 
   context.fillStyle = palette.player;
   context.fillRect(x + 3, y + 16, 24, 23);
+  context.fillStyle = '#d6a86e';
+  context.fillRect(x - 1, y + 21 + armSwing, 5, 12);
+  context.fillRect(x + 26, y + 21 - armSwing, 5, 12);
   context.fillStyle = '#f0d7aa';
   context.fillRect(x + 4, y + 21, 22, 3);
   context.fillStyle = '#384b49';
@@ -1144,6 +1252,36 @@ function drawPlayer(palette, time) {
   context.fillRect(x + (player.facing > 0 ? 17 : 9), y + 8, 4, 4);
 }
 
+function drawCollectionEffects(activeDimension) {
+  for (const effect of collectionEffects) {
+    if (effect.dimension !== activeDimension) continue;
+
+    const progress = effect.age / effect.duration;
+    const radius = 8 + progress * 28;
+    context.save();
+    context.globalAlpha = 1 - progress;
+    context.strokeStyle = palettes[activeDimension].accentLight;
+    context.lineWidth = 3 - progress * 2;
+    context.shadowColor = palettes[activeDimension].accentLight;
+    context.shadowBlur = 12 * (1 - progress);
+    context.beginPath();
+    context.arc(effect.x, effect.y, radius, 0, Math.PI * 2);
+    context.stroke();
+
+    context.shadowBlur = 0;
+    context.fillStyle = palettes[activeDimension].accentLight;
+    for (let spark = 0; spark < 6; spark += 1) {
+      const angle = (spark / 6) * Math.PI * 2;
+      const sparkX = effect.x + Math.cos(angle) * radius;
+      const sparkY = effect.y + Math.sin(angle) * radius;
+      context.beginPath();
+      context.arc(sparkX, sparkY, 2 * (1 - progress), 0, Math.PI * 2);
+      context.fill();
+    }
+    context.restore();
+  }
+}
+
 function renderRoom(activeDimension) {
   const mainContext = context;
   context = roomContexts[activeDimension];
@@ -1155,6 +1293,7 @@ function renderRoom(activeDimension) {
     drawDimensionObjects(palette, activeDimension);
     drawPlatforms(palette, activeDimension);
     drawCollectibles(palette, activeDimension);
+    drawCollectionEffects(activeDimension);
     drawAssemblyStation(palette);
   } finally {
     context = mainContext;

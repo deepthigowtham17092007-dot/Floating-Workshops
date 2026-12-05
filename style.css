@@ -378,6 +378,29 @@ body {
   margin-left: 4px;
 }
 
+.sound-toggle {
+  min-height: 26px;
+  padding: 0 9px;
+  border: 1px solid #53615b;
+  border-radius: 2px;
+  color: #dce5dc;
+  background: #233437;
+  font: 9px 'DM Mono', 'Courier New', monospace;
+  cursor: pointer;
+  transition: color 180ms ease, border-color 180ms ease, background-color 180ms ease;
+}
+
+.sound-toggle:hover,
+.sound-toggle[aria-pressed="true"] {
+  border-color: #9ebc9e;
+  color: #cce5bd;
+}
+
+.sound-toggle:focus-visible {
+  outline: 2px solid #cce5bd;
+  outline-offset: 3px;
+}
+
 kbd {
   min-width: 22px;
   height: 21px;
@@ -483,6 +506,12 @@ kbd {
   }
 
   .control-hint {
+    font-size: 8px;
+  }
+
+  .sound-toggle {
+    min-height: 23px;
+    padding: 0 7px;
     font-size: 8px;
   }
 
