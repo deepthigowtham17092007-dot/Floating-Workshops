@@ -7,14 +7,19 @@ const width = canvas.width;
 const height = canvas.height;
 const gravity = 1800;
 const moveSpeed = 280;
+const moveAcceleration = 1800;
+const moveFriction = 2200;
 const jumpSpeed = 650;
+const maximumFallSpeed = 900;
+const jumpBufferDuration = 0.12;
+const coyoteTimeDuration = 0.12;
 const keys = new Set();
 const platforms = [
-  { x: 0, y: 472, width, height: 68, kind: 'floor' },
-  { x: 154, y: 374, width: 178, height: 20, kind: 'wood' },
-  { x: 402, y: 310, width: 156, height: 20, kind: 'metal' },
-  { x: 650, y: 370, width: 176, height: 20, kind: 'wood' },
-  { x: 748, y: 258, width: 122, height: 20, kind: 'metal' },
+  { x: 0, y: 472, width, height: 68, kind: 'floor', dimension: null },
+  { x: 154, y: 374, width: 178, height: 20, kind: 'wood', dimension: 'orange' },
+  { x: 402, y: 310, width: 156, height: 20, kind: 'metal', dimension: 'blue' },
+  { x: 650, y: 370, width: 176, height: 20, kind: 'wood', dimension: 'orange' },
+  { x: 748, y: 258, width: 122, height: 20, kind: 'metal', dimension: 'blue' },
 ];
 
 const player = {
@@ -26,6 +31,8 @@ const player = {
   velocityY: 0,
   grounded: false,
   facing: 1,
+  jumpBuffer: 0,
+  coyoteTime: 0,
 };
 
 let dimension = 'orange';
@@ -79,9 +86,8 @@ function handleKeyDown(event) {
     setDimension(dimension === 'orange' ? 'blue' : 'orange');
   }
 
-  if ([' ', 'arrowup', 'w'].includes(key) && player.grounded) {
-    player.velocityY = -jumpSpeed;
-    player.grounded = false;
+  if ([' ', 'arrowup', 'w'].includes(key)) {
+    player.jumpBuffer = jumpBufferDuration;
   }
 }
 
@@ -96,26 +102,48 @@ window.addEventListener('blur', () => keys.clear());
 function update(delta) {
   const movingLeft = keys.has('a') || keys.has('arrowleft');
   const movingRight = keys.has('d') || keys.has('arrowright');
-  player.velocityX = (Number(movingRight) - Number(movingLeft)) * moveSpeed;
+  const horizontalInput = Number(movingRight) - Number(movingLeft);
+  const targetVelocityX = horizontalInput * moveSpeed;
+  const horizontalChange = (horizontalInput === 0 ? moveFriction : moveAcceleration) * delta;
+  player.velocityX = approach(player.velocityX, targetVelocityX, horizontalChange);
 
   if (player.velocityX !== 0) {
     player.facing = Math.sign(player.velocityX);
+  }
+
+  player.jumpBuffer = Math.max(0, player.jumpBuffer - delta);
+  player.coyoteTime = player.grounded
+    ? coyoteTimeDuration
+    : Math.max(0, player.coyoteTime - delta);
+
+  if (player.jumpBuffer > 0 && player.coyoteTime > 0) {
+    player.velocityY = -jumpSpeed;
+    player.grounded = false;
+    player.coyoteTime = 0;
+    player.jumpBuffer = 0;
   }
 
   const previousBottom = player.y + player.height;
   player.x += player.velocityX * delta;
   player.x = Math.max(12, Math.min(width - player.width - 12, player.x));
 
-  player.velocityY += gravity * delta;
+  player.velocityY = Math.min(maximumFallSpeed, player.velocityY + gravity * delta);
   player.y += player.velocityY * delta;
+
+  if (player.y < 0) {
+    player.y = 0;
+    player.velocityY = Math.max(0, player.velocityY);
+  }
+
   player.grounded = false;
 
   if (player.velocityY >= 0) {
     const nextBottom = player.y + player.height;
     for (const platform of platforms) {
+      const dimensionMatches = platform.dimension === null || platform.dimension === dimension;
       const overlapsX = player.x + player.width > platform.x && player.x < platform.x + platform.width;
       const crossedTop = previousBottom <= platform.y && nextBottom >= platform.y;
-      if (overlapsX && crossedTop) {
+      if (dimensionMatches && overlapsX && crossedTop) {
         player.y = platform.y - player.height;
         player.velocityY = 0;
         player.grounded = true;
@@ -123,6 +151,11 @@ function update(delta) {
       }
     }
   }
+}
+
+function approach(value, target, amount) {
+  if (value < target) return Math.min(value + amount, target);
+  return Math.max(value - amount, target);
 }
 
 function drawBackground(palette) {
@@ -259,10 +292,15 @@ function drawWorkshopDetails(palette) {
 function drawPlatforms(palette) {
   for (const platform of platforms) {
     const isMetal = platform.kind === 'metal';
-    context.fillStyle = isMetal ? palette.metal : palette.platform;
+    const isActive = platform.dimension === null || platform.dimension === dimension;
+    const platformPalette = platform.dimension === null ? palette : palettes[platform.dimension];
+    context.globalAlpha = isActive ? 1 : 0.28;
+    context.fillStyle = isMetal ? platformPalette.metal : platformPalette.platform;
     context.fillRect(platform.x, platform.y, platform.width, platform.height);
-    context.fillStyle = isMetal ? '#a4b8aa' : palette.platformTop;
+    context.fillStyle = isMetal ? '#a4b8aa' : platformPalette.platformTop;
     context.fillRect(platform.x, platform.y, platform.width, 6);
+    context.fillStyle = platform.dimension === null ? palette.accent : platformPalette.accent;
+    context.fillRect(platform.x, platform.y, platform.width, 3);
 
     if (platform.kind === 'floor') {
       context.fillStyle = 'rgba(32, 43, 40, 0.2)';
@@ -278,6 +316,8 @@ function drawPlatforms(palette) {
       context.fillRect(platform.x + 12, platform.y + platform.height, 5, 13);
       context.fillRect(platform.x + platform.width - 18, platform.y + platform.height, 5, 13);
     }
+
+    context.globalAlpha = 1;
   }
 }
 
@@ -323,7 +363,7 @@ function draw(time) {
 }
 
 function frame(time) {
-  const delta = Math.min((time - previousTime) / 1000 || 0, 0.032);
+  const delta = Math.min((time - previousTime) / 1000 || 0, 0.033);
   previousTime = time;
   update(delta);
   draw(time);
