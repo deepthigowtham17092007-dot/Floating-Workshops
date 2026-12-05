@@ -5,6 +5,10 @@ const dimensionName = document.querySelector('#dimension-name');
 const partsCount = document.querySelector('#parts-count');
 const assemblyCount = document.querySelector('#assembly-count');
 const gameMessage = document.querySelector('#game-message');
+const puzzleProgress = document.querySelector('#puzzle-progress');
+const progressLabel = document.querySelector('#progress-label');
+const completionOverlay = document.querySelector('#completion-overlay');
+const restartButton = document.querySelector('#restart-button');
 
 const width = canvas.width;
 const height = canvas.height;
@@ -71,6 +75,7 @@ let collectedParts = 0;
 let assembledParts = 0;
 let assemblyRequested = false;
 let messageTimeRemaining = 0;
+let levelComplete = false;
 
 const player = {
   x: 74,
@@ -159,6 +164,12 @@ function handleKeyDown(event) {
   }
 
   if (event.repeat) return;
+
+  if (levelComplete) {
+    if (key === 'r') restartGame();
+    return;
+  }
+
   keys.add(key);
 
   if (key === 'e') {
@@ -182,6 +193,7 @@ function handleKeyUp(event) {
 window.addEventListener('keydown', handleKeyDown);
 window.addEventListener('keyup', handleKeyUp);
 window.addEventListener('blur', () => keys.clear());
+restartButton.addEventListener('click', restartGame);
 
 function updatePlatforms(delta) {
   for (const platform of platforms) {
@@ -211,6 +223,8 @@ function updatePlatforms(delta) {
 }
 
 function update(delta) {
+  if (levelComplete) return;
+
   updateGameMessage(delta);
 
   const standingPlatform = player.groundedPlatform;
@@ -300,6 +314,9 @@ function showGameMessage(message, kind = 'info', duration = 2.4) {
 function updatePartsHud() {
   partsCount.textContent = `${collectedParts} / ${requiredParts}`;
   assemblyCount.textContent = `ASSEMBLED ${assembledParts} / ${requiredParts}`;
+  puzzleProgress.value = assembledParts;
+  puzzleProgress.setAttribute('aria-valuetext', `${assembledParts} of ${requiredParts} parts assembled`);
+  progressLabel.textContent = `${assembledParts} / ${requiredParts}`;
 }
 
 function updateCollectibles() {
@@ -356,10 +373,61 @@ function processAssemblyRequest() {
   updatePartsHud();
 
   if (assembledParts === requiredParts) {
-    showGameMessage('ALL PARTS ASSEMBLED · WORKSHOP RESTORED', 'complete', 4);
+    completeLevel();
   } else {
     showGameMessage(`PART ASSEMBLED  ·  ${assembledParts}/${requiredParts}`, 'assembled');
   }
+}
+
+function completeLevel() {
+  levelComplete = true;
+  keys.clear();
+  messageTimeRemaining = 0;
+  gameMessage.hidden = true;
+  completionOverlay.hidden = false;
+  restartButton.focus();
+}
+
+function restartGame() {
+  keys.clear();
+  assemblyRequested = false;
+  collectedParts = 0;
+  assembledParts = 0;
+  levelComplete = false;
+  messageTimeRemaining = 0;
+  gameMessage.hidden = true;
+  completionOverlay.hidden = true;
+
+  for (const platform of platforms) {
+    if (!platform.drift) continue;
+    platform.x = platform.drift.minX;
+    platform.previousX = platform.drift.minX;
+    platform.drift.progress = 0;
+    platform.drift.direction = 1;
+    platform.drift.pauseRemaining = 0;
+  }
+
+  for (const part of parts) {
+    part.collected = false;
+    part.x = part.platform.x + part.offsetX;
+    part.y = part.platform.y - part.height + 2;
+  }
+
+  player.x = 74;
+  player.y = 422;
+  player.velocityX = 0;
+  player.velocityY = 0;
+  player.grounded = false;
+  player.groundedPlatform = null;
+  player.facing = 1;
+  player.jumpBuffer = 0;
+  player.coyoteTime = 0;
+
+  dimension = 'orange';
+  dimensionTransition = null;
+  dimensionReadout.dataset.dimension = dimension;
+  dimensionName.textContent = dimension.toUpperCase();
+  updatePartsHud();
 }
 
 function overlapsPlatformHorizontally(previousPlayerX, playerX, platform) {
@@ -1145,10 +1213,11 @@ function draw(time) {
 function frame(time) {
   const delta = Math.min((time - previousTime) / 1000 || 0, 0.033);
   previousTime = time;
-  updatePlatforms(delta);
+  if (!levelComplete) updatePlatforms(delta);
   update(delta);
   draw(time);
   requestAnimationFrame(frame);
 }
 
+updatePartsHud();
 requestAnimationFrame(frame);

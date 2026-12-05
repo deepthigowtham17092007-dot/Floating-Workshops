@@ -153,6 +153,84 @@ body {
   font-size: 8px;
 }
 
+.objective-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 12px 2px 14px;
+  border-top: 1px solid rgba(115, 137, 127, 0.22);
+  border-bottom: 1px solid var(--line);
+}
+
+.objective-copy {
+  display: grid;
+  gap: 3px;
+}
+
+.objective-copy strong {
+  color: #e6d29a;
+  font-family: 'Barlow Condensed', Impact, sans-serif;
+  font-size: 18px;
+  line-height: 1;
+}
+
+.objective-copy p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 9px;
+  line-height: 1.5;
+}
+
+.objective-progress {
+  width: min(32%, 250px);
+  flex: 0 0 auto;
+}
+
+.objective-progress label {
+  color: var(--muted);
+  font-size: 8px;
+}
+
+.progress-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.progress-row progress {
+  width: 100%;
+  height: 8px;
+  overflow: hidden;
+  border: 1px solid #53615b;
+  border-radius: 0;
+  background: #243437;
+  accent-color: #b6d59c;
+}
+
+.progress-row progress::-webkit-progress-bar {
+  background: #243437;
+}
+
+.progress-row progress::-webkit-progress-value {
+  background: #b6d59c;
+  transition: width 260ms ease;
+}
+
+.progress-row progress::-moz-progress-bar {
+  background: #b6d59c;
+  transition: width 260ms ease;
+}
+
+.progress-row strong {
+  min-width: 34px;
+  color: #e6d29a;
+  font-family: 'Barlow Condensed', Impact, sans-serif;
+  font-size: 16px;
+  text-align: right;
+}
+
 .dimension-readout[data-dimension="blue"] strong {
   color: var(--blue);
   text-shadow: 0 0 10px rgba(102, 185, 232, 0.3);
@@ -203,6 +281,65 @@ body {
   border-color: #b6d59c;
   color: #e6f4ce;
   background: rgba(41, 70, 56, 0.94);
+}
+
+.completion-overlay {
+  position: absolute;
+  z-index: 3;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgba(14, 28, 29, 0.62);
+  backdrop-filter: blur(3px);
+}
+
+.completion-overlay[hidden] {
+  display: none;
+}
+
+.completion-panel {
+  width: min(100%, 380px);
+  padding: 22px;
+  border: 1px solid #b6d59c;
+  color: #edf0df;
+  background: #1c3030;
+  text-align: center;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.35);
+}
+
+.completion-panel h1 {
+  margin: 6px 0;
+  color: #d7edb5;
+  font-family: 'Barlow Condensed', Impact, sans-serif;
+  font-size: 30px;
+  line-height: 1;
+}
+
+.completion-panel p {
+  margin: 8px 0 18px;
+  color: #aebdb0;
+  font-size: 10px;
+  line-height: 1.6;
+}
+
+.completion-panel button {
+  min-height: 38px;
+  padding: 0 16px;
+  border: 1px solid #c5dda7;
+  color: #1d302d;
+  background: #c5dda7;
+  font: 600 10px 'DM Mono', 'Courier New', monospace;
+  cursor: pointer;
+}
+
+.completion-panel button:hover {
+  background: #d8e9c2;
+}
+
+.completion-panel button:focus-visible {
+  outline: 2px solid #f1e8c9;
+  outline-offset: 3px;
 }
 
 .frame-stamp {
@@ -290,6 +427,17 @@ kbd {
     padding-bottom: 10px;
   }
 
+  .objective-bar {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 10px;
+    padding: 10px 0;
+  }
+
+  .objective-progress {
+    width: 100%;
+  }
+
   .wordmark {
     grid-column: 1 / -1;
     gap: 8px;
@@ -342,6 +490,10 @@ kbd {
     top: 8px;
     padding: 6px 8px;
     font-size: 9px;
+  }
+
+  .completion-panel {
+    padding: 18px;
   }
 
   .build-note {

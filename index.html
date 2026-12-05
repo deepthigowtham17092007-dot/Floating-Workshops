@@ -27,11 +27,34 @@
 			</div>
 		</header>
 
+		<section class="objective-bar" aria-label="Current game objective">
+			<div class="objective-copy">
+				<span class="readout-label">WORKSHOP OBJECTIVE</span>
+				<strong>RESTORE THE SKYDOCK</strong>
+				<p>Collect four parts across both dimensions, then assemble them at the shared bench.</p>
+			</div>
+			<div class="objective-progress">
+				<label for="puzzle-progress">ASSEMBLY PROGRESS</label>
+				<div class="progress-row">
+					<progress id="puzzle-progress" max="4" value="0">0 of 4 parts assembled</progress>
+					<strong id="progress-label">0 / 4</strong>
+				</div>
+			</div>
+		</section>
+
 		<section class="game-frame" aria-label="Workshop platform game">
 			<canvas id="game" width="960" height="540" aria-label="A small mechanic stands in a floating workshop. Use the arrow keys or A and D to move, Space to jump, and E to change dimensions.">
 				Your browser does not support the canvas element.
 			</canvas>
 			<div class="game-message" id="game-message" role="status" aria-live="polite" hidden></div>
+			<div class="completion-overlay" id="completion-overlay" role="dialog" aria-modal="true" aria-labelledby="completion-title" hidden>
+				<div class="completion-panel">
+					<span class="readout-label">SKYDOCK RESTORED</span>
+					<h1 id="completion-title">WORKSHOP COMPLETE</h1>
+					<p>Every part is assembled. The floating workshop is back online.</p>
+					<button id="restart-button" type="button">RESTART WORKSHOP</button>
+				</div>
+			</div>
 			<div class="frame-stamp" aria-hidden="true">FIELD TEST 01 <span>•</span> SKYDOCK</div>
 		</section>
 
