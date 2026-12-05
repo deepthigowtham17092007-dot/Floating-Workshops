@@ -31,8 +31,26 @@ const coyoteTimeDuration = 0.12;
 const keys = new Set();
 const platforms = [
   { x: 0, y: 472, width, height: 68, kind: 'floor', dimension: null },
-  { x: 154, y: 374, width: 178, height: 20, kind: 'wood', dimension: 'orange' },
-  { x: 402, y: 310, width: 156, height: 20, kind: 'metal', dimension: 'blue' },
+  {
+    x: 154,
+    previousX: 154,
+    y: 374,
+    width: 178,
+    height: 20,
+    kind: 'wood',
+    dimension: 'orange',
+    drift: { minX: 154, maxX: 236, speed: 38, direction: 1, progress: 0, pauseRemaining: 0, pauseDuration: 0.65 },
+  },
+  {
+    x: 402,
+    previousX: 402,
+    y: 310,
+    width: 156,
+    height: 20,
+    kind: 'metal',
+    dimension: 'blue',
+    drift: { minX: 402, maxX: 510, speed: 43, direction: 1, progress: 0, pauseRemaining: 0, pauseDuration: 0.75 },
+  },
   { x: 650, y: 370, width: 176, height: 20, kind: 'wood', dimension: 'orange' },
   { x: 748, y: 258, width: 122, height: 20, kind: 'metal', dimension: 'blue' },
 ];
@@ -48,6 +66,7 @@ const player = {
   facing: 1,
   jumpBuffer: 0,
   coyoteTime: 0,
+  groundedPlatform: null,
 };
 
 let dimension = 'orange';
@@ -142,7 +161,43 @@ window.addEventListener('keydown', handleKeyDown);
 window.addEventListener('keyup', handleKeyUp);
 window.addEventListener('blur', () => keys.clear());
 
+function updatePlatforms(delta) {
+  for (const platform of platforms) {
+    platform.previousX = platform.x;
+
+    if (!platform.drift) continue;
+
+    const drift = platform.drift;
+    if (drift.pauseRemaining > 0) {
+      drift.pauseRemaining = Math.max(0, drift.pauseRemaining - delta);
+      continue;
+    }
+
+    const travelDistance = drift.maxX - drift.minX;
+    const travelDuration = travelDistance / drift.speed;
+    drift.progress = Math.min(1, drift.progress + delta / travelDuration);
+    const easedProgress = (1 - Math.cos(drift.progress * Math.PI)) / 2;
+    const travelProgress = drift.direction > 0 ? easedProgress : 1 - easedProgress;
+    platform.x = drift.minX + travelDistance * travelProgress;
+
+    if (drift.progress >= 1) {
+      drift.direction *= -1;
+      drift.progress = 0;
+      drift.pauseRemaining = drift.pauseDuration;
+    }
+  }
+}
+
 function update(delta) {
+  const standingPlatform = player.groundedPlatform;
+  if (
+    player.grounded &&
+    standingPlatform &&
+    (standingPlatform.dimension === null || standingPlatform.dimension === dimension)
+  ) {
+    player.x += standingPlatform.x - standingPlatform.previousX;
+  }
+
   const movingLeft = keys.has('a') || keys.has('arrowleft');
   const movingRight = keys.has('d') || keys.has('arrowright');
   const horizontalInput = Number(movingRight) - Number(movingLeft);
@@ -166,6 +221,7 @@ function update(delta) {
     player.jumpBuffer = 0;
   }
 
+  const previousPlayerX = player.x;
   const previousBottom = player.y + player.height;
   player.x += player.velocityX * delta;
   player.x = Math.max(12, Math.min(width - player.width - 12, player.x));
@@ -179,21 +235,31 @@ function update(delta) {
   }
 
   player.grounded = false;
+  player.groundedPlatform = null;
 
   if (player.velocityY >= 0) {
     const nextBottom = player.y + player.height;
     for (const platform of platforms) {
       const dimensionMatches = platform.dimension === null || platform.dimension === dimension;
-      const overlapsX = player.x + player.width > platform.x && player.x < platform.x + platform.width;
+      const overlapsX = overlapsPlatformHorizontally(previousPlayerX, player.x, platform);
       const crossedTop = previousBottom <= platform.y && nextBottom >= platform.y;
       if (dimensionMatches && overlapsX && crossedTop) {
         player.y = platform.y - player.height;
         player.velocityY = 0;
         player.grounded = true;
+        player.groundedPlatform = platform;
         break;
       }
     }
   }
+}
+
+function overlapsPlatformHorizontally(previousPlayerX, playerX, platform) {
+  const playerLeft = Math.min(previousPlayerX, playerX);
+  const playerRight = Math.max(previousPlayerX, playerX) + player.width;
+  const platformLeft = Math.min(platform.previousX, platform.x);
+  const platformRight = Math.max(platform.previousX, platform.x) + platform.width;
+  return playerRight > platformLeft && playerLeft < platformRight;
 }
 
 function approach(value, target, amount) {
@@ -895,6 +961,8 @@ function draw(time) {
     }
   } else {
     renderRoom(dimension);
+    context.clearRect(0, 0, width, height);
+    context.drawImage(roomCanvases[dimension], 0, 0);
   }
 
   drawPlayer(palettes[dimension], time);
@@ -903,6 +971,7 @@ function draw(time) {
 function frame(time) {
   const delta = Math.min((time - previousTime) / 1000 || 0, 0.033);
   previousTime = time;
+  updatePlatforms(delta);
   update(delta);
   draw(time);
   requestAnimationFrame(frame);
