@@ -2,6 +2,9 @@ const canvas = document.querySelector('#game');
 let context = canvas.getContext('2d');
 const dimensionReadout = document.querySelector('#dimension-readout');
 const dimensionName = document.querySelector('#dimension-name');
+const partsCount = document.querySelector('#parts-count');
+const assemblyCount = document.querySelector('#assembly-count');
+const gameMessage = document.querySelector('#game-message');
 
 const width = canvas.width;
 const height = canvas.height;
@@ -54,6 +57,20 @@ const platforms = [
   { x: 650, y: 370, width: 176, height: 20, kind: 'wood', dimension: 'orange' },
   { x: 748, y: 258, width: 122, height: 20, kind: 'metal', dimension: 'blue' },
 ];
+
+const parts = [
+  { name: 'Copper valve', dimension: 'orange', platform: platforms[1], offsetX: 38, width: 18, height: 20, x: 0, y: 0, collected: false },
+  { name: 'Brass gear', dimension: 'orange', platform: platforms[3], offsetX: 112, width: 18, height: 20, x: 0, y: 0, collected: false },
+  { name: 'Resonance crystal', dimension: 'blue', platform: platforms[2], offsetX: 42, width: 18, height: 20, x: 0, y: 0, collected: false },
+  { name: 'Phase coil', dimension: 'blue', platform: platforms[4], offsetX: 52, width: 18, height: 20, x: 0, y: 0, collected: false },
+];
+
+const requiredParts = parts.length;
+const assemblyArea = { x: 820, y: 400, width: 140, height: 72 };
+let collectedParts = 0;
+let assembledParts = 0;
+let assemblyRequested = false;
+let messageTimeRemaining = 0;
 
 const player = {
   x: 74,
@@ -151,6 +168,11 @@ function handleKeyDown(event) {
   if ([' ', 'arrowup', 'w'].includes(key)) {
     player.jumpBuffer = jumpBufferDuration;
   }
+
+  if (key === 'f') {
+    event.preventDefault();
+    assemblyRequested = true;
+  }
 }
 
 function handleKeyUp(event) {
@@ -189,6 +211,8 @@ function updatePlatforms(delta) {
 }
 
 function update(delta) {
+  updateGameMessage(delta);
+
   const standingPlatform = player.groundedPlatform;
   if (
     player.grounded &&
@@ -251,6 +275,90 @@ function update(delta) {
         break;
       }
     }
+  }
+
+  updateCollectibles();
+  processAssemblyRequest();
+}
+
+function updateGameMessage(delta) {
+  if (messageTimeRemaining <= 0) return;
+
+  messageTimeRemaining = Math.max(0, messageTimeRemaining - delta);
+  if (messageTimeRemaining === 0) {
+    gameMessage.hidden = true;
+  }
+}
+
+function showGameMessage(message, kind = 'info', duration = 2.4) {
+  gameMessage.textContent = message;
+  gameMessage.dataset.kind = kind;
+  gameMessage.hidden = false;
+  messageTimeRemaining = duration;
+}
+
+function updatePartsHud() {
+  partsCount.textContent = `${collectedParts} / ${requiredParts}`;
+  assemblyCount.textContent = `ASSEMBLED ${assembledParts} / ${requiredParts}`;
+}
+
+function updateCollectibles() {
+  for (const part of parts) {
+    part.x = part.platform.x + part.offsetX;
+    part.y = part.platform.y - part.height + 2;
+
+    if (part.collected || part.dimension !== dimension) continue;
+
+    const touching =
+      player.x < part.x + part.width &&
+      player.x + player.width > part.x &&
+      player.y < part.y + part.height &&
+      player.y + player.height > part.y;
+
+    if (touching) {
+      part.collected = true;
+      collectedParts += 1;
+      updatePartsHud();
+      showGameMessage(`PART COLLECTED: ${part.name}  ·  ${collectedParts}/${requiredParts}`, 'collected');
+    }
+  }
+}
+
+function isPlayerAtAssemblyArea() {
+  return (
+    player.x < assemblyArea.x + assemblyArea.width &&
+    player.x + player.width > assemblyArea.x &&
+    player.y < assemblyArea.y + assemblyArea.height &&
+    player.y + player.height > assemblyArea.y
+  );
+}
+
+function processAssemblyRequest() {
+  if (!assemblyRequested) return;
+  assemblyRequested = false;
+
+  if (!isPlayerAtAssemblyArea()) {
+    showGameMessage('MOVE TO THE ASSEMBLY BENCH FIRST', 'info', 1.8);
+    return;
+  }
+
+  if (assembledParts >= requiredParts) {
+    showGameMessage('ALL PARTS ASSEMBLED · WORKSHOP RESTORED', 'complete', 4);
+    return;
+  }
+
+  if (assembledParts >= collectedParts) {
+    showGameMessage('COLLECT A PART BEFORE ASSEMBLING', 'info', 1.8);
+    return;
+  }
+
+  assembledParts += 1;
+  updatePartsHud();
+
+  if (assembledParts === requiredParts) {
+    showGameMessage('ALL PARTS ASSEMBLED · WORKSHOP RESTORED', 'complete', 4);
+  } else {
+    showGameMessage(`PART ASSEMBLED  ·  ${assembledParts}/${requiredParts}`, 'assembled');
   }
 }
 
@@ -656,6 +764,70 @@ function drawDimensionObjects(palette, activeDimension) {
   drawPhaseCoil(916, 132, palette);
 }
 
+function drawCollectibles(palette, activeDimension) {
+  for (const part of parts) {
+    if (part.collected || part.dimension !== activeDimension) continue;
+
+    const centerX = part.x + part.width / 2;
+    const centerY = part.y + part.height / 2;
+    context.save();
+    context.shadowColor = palette.accentLight;
+    context.shadowBlur = 12;
+    context.fillStyle = palette.accent;
+    context.beginPath();
+    context.arc(centerX, centerY, 12, 0, Math.PI * 2);
+    context.fill();
+    context.shadowBlur = 0;
+    context.fillStyle = palette.accentLight;
+    context.beginPath();
+    context.moveTo(centerX, centerY - 8);
+    context.lineTo(centerX + 7, centerY);
+    context.lineTo(centerX, centerY + 8);
+    context.lineTo(centerX - 7, centerY);
+    context.closePath();
+    context.fill();
+    context.fillStyle = palette.wallShadow;
+    context.fillRect(centerX - 1, centerY - 4, 2, 8);
+    context.restore();
+  }
+}
+
+function drawAssemblyStation(palette) {
+  const stationX = 840;
+  const stationY = 414;
+
+  context.save();
+  context.fillStyle = 'rgba(25, 38, 37, 0.28)';
+  context.fillRect(stationX - 5, stationY + 6, 105, 52);
+  context.fillStyle = palette.wallShadow;
+  context.fillRect(stationX, stationY, 96, 58);
+  context.fillStyle = palette.metal;
+  context.fillRect(stationX + 5, stationY + 5, 86, 48);
+  context.fillStyle = palette.wallShadow;
+  context.fillRect(stationX + 12, stationY + 14, 72, 32);
+  context.fillStyle = palette.floor;
+  context.fillRect(stationX + 16, stationY + 18, 64, 24);
+
+  context.fillStyle = palette.accentLight;
+  context.font = '7px monospace';
+  context.textAlign = 'center';
+  context.fillText('ASSEMBLY', stationX + 48, stationY + 12);
+
+  for (let index = 0; index < requiredParts; index += 1) {
+    const lightX = stationX + 22 + index * 16;
+    context.fillStyle = index < assembledParts ? palette.accentLight : palette.wallShadow;
+    context.beginPath();
+    context.arc(lightX, stationY + 30, 4, 0, Math.PI * 2);
+    context.fill();
+  }
+
+  context.fillStyle = palette.metalLight;
+  context.fillRect(stationX + 27, stationY + 38, 42, 3);
+  context.fillStyle = palette.accent;
+  context.fillRect(stationX + 30, stationY + 45, 36, 4);
+  context.restore();
+}
+
 function drawAmberLantern(x, y, palette) {
   context.save();
 
@@ -914,6 +1086,8 @@ function renderRoom(activeDimension) {
     drawBackground(palette);
     drawDimensionObjects(palette, activeDimension);
     drawPlatforms(palette, activeDimension);
+    drawCollectibles(palette, activeDimension);
+    drawAssemblyStation(palette);
   } finally {
     context = mainContext;
   }

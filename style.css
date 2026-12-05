@@ -133,6 +133,26 @@ body {
   transition: color 220ms ease, text-shadow 220ms ease;
 }
 
+.parts-readout {
+  display: grid;
+  gap: 2px;
+  min-width: 112px;
+  padding: 6px 12px;
+  border-left: 1px solid var(--line);
+}
+
+.parts-readout strong {
+  color: #d7c58d;
+  font-family: 'Barlow Condensed', Impact, sans-serif;
+  font-size: 19px;
+  line-height: 1;
+}
+
+.parts-readout small {
+  color: var(--muted);
+  font-size: 8px;
+}
+
 .dimension-readout[data-dimension="blue"] strong {
   color: var(--blue);
   text-shadow: 0 0 10px rgba(102, 185, 232, 0.3);
@@ -159,6 +179,30 @@ body {
   display: block;
   width: 100%;
   height: 100%;
+}
+
+.game-message {
+  position: absolute;
+  z-index: 2;
+  top: 14px;
+  left: 50%;
+  max-width: min(80%, 420px);
+  padding: 8px 12px;
+  transform: translateX(-50%);
+  border: 1px solid rgba(43, 62, 57, 0.62);
+  color: #f2eedc;
+  background: rgba(25, 42, 42, 0.9);
+  box-shadow: 0 5px 16px rgba(0, 0, 0, 0.2);
+  font-size: 10px;
+  line-height: 1.4;
+  text-align: center;
+  pointer-events: none;
+}
+
+.game-message[data-kind="complete"] {
+  border-color: #b6d59c;
+  color: #e6f4ce;
+  background: rgba(41, 70, 56, 0.94);
 }
 
 .frame-stamp {
@@ -239,11 +283,15 @@ kbd {
   }
 
   .game-header {
-    min-height: 56px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 8px;
+    min-height: 0;
     padding-bottom: 10px;
   }
 
   .wordmark {
+    grid-column: 1 / -1;
     gap: 8px;
   }
 
@@ -262,12 +310,21 @@ kbd {
   }
 
   .dimension-readout {
-    min-width: 126px;
-    padding: 6px 8px;
+    min-width: 0;
+    padding: 6px;
   }
 
   .readout-label {
     font-size: 8px;
+  }
+
+  .parts-readout {
+    min-width: 0;
+    padding: 6px 8px;
+  }
+
+  .parts-readout small {
+    font-size: 7px;
   }
 
   .game-footer {
@@ -279,6 +336,12 @@ kbd {
 
   .control-hint {
     font-size: 8px;
+  }
+
+  .game-message {
+    top: 8px;
+    padding: 6px 8px;
+    font-size: 9px;
   }
 
   .build-note {
@@ -295,7 +358,4 @@ kbd {
     font-size: 13px;
   }
 
-  .dimension-readout {
-    min-width: 116px;
-  }
 }
