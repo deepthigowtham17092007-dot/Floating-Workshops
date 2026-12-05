@@ -554,6 +554,170 @@ function drawGear(x, y, radius, palette) {
   context.restore();
 }
 
+function drawDimensionObjects(palette) {
+  if (dimension === 'orange') {
+    drawAmberLantern(520, 126, palette);
+    drawSteamValve(916, 132, palette);
+    return;
+  }
+
+  drawResonanceCrystal(520, 126, palette);
+  drawPhaseCoil(916, 132, palette);
+}
+
+function drawAmberLantern(x, y, palette) {
+  context.save();
+
+  const glow = context.createRadialGradient(x, y, 2, x, y, 42);
+  glow.addColorStop(0, 'rgba(255, 190, 92, 0.4)');
+  glow.addColorStop(1, 'rgba(255, 190, 92, 0)');
+  context.fillStyle = glow;
+  context.beginPath();
+  context.arc(x, y, 42, 0, Math.PI * 2);
+  context.fill();
+
+  context.strokeStyle = palette.wallShadow;
+  context.lineWidth = 3;
+  context.beginPath();
+  context.moveTo(x, 0);
+  context.lineTo(x, y - 15);
+  context.stroke();
+
+  context.fillStyle = palette.metal;
+  context.fillRect(x - 15, y - 12, 30, 7);
+  context.fillRect(x - 11, y + 22, 22, 6);
+  context.fillStyle = palette.accent;
+  context.fillRect(x - 12, y - 5, 24, 27);
+  context.fillStyle = '#ffe0a0';
+  context.fillRect(x - 6, y - 2, 12, 20);
+  context.fillStyle = palette.accentLight;
+  context.beginPath();
+  context.arc(x, y + 8, 4, 0, Math.PI * 2);
+  context.fill();
+
+  context.fillStyle = '#ffd478';
+  for (const [moteX, moteY, radius] of [[x - 25, y + 7, 2], [x + 23, y - 10, 2], [x + 16, y + 31, 1.5]]) {
+    context.beginPath();
+    context.arc(moteX, moteY, radius, 0, Math.PI * 2);
+    context.fill();
+  }
+
+  context.restore();
+}
+
+function drawSteamValve(x, y, palette) {
+  context.save();
+  context.strokeStyle = palette.wallShadow;
+  context.lineWidth = 9;
+  context.beginPath();
+  context.moveTo(x, y - 42);
+  context.lineTo(x, y - 8);
+  context.lineTo(x - 14, y - 8);
+  context.stroke();
+  context.strokeStyle = palette.metalLight;
+  context.lineWidth = 3;
+  context.stroke();
+
+  context.fillStyle = palette.metal;
+  context.beginPath();
+  context.arc(x - 14, y - 8, 13, 0, Math.PI * 2);
+  context.fill();
+  context.strokeStyle = palette.accentLight;
+  context.lineWidth = 3;
+  context.beginPath();
+  context.arc(x - 14, y - 8, 8, 0, Math.PI * 2);
+  context.moveTo(x - 14, y - 19);
+  context.lineTo(x - 14, y + 3);
+  context.moveTo(x - 25, y - 8);
+  context.lineTo(x - 3, y - 8);
+  context.stroke();
+
+  context.fillStyle = palette.accent;
+  context.fillRect(x - 4, y - 34, 20, 7);
+  context.fillStyle = palette.accentLight;
+  context.fillRect(x + 2, y - 32, 7, 3);
+  context.restore();
+}
+
+function drawResonanceCrystal(x, y, palette) {
+  context.save();
+
+  const glow = context.createRadialGradient(x, y, 2, x, y, 46);
+  glow.addColorStop(0, 'rgba(117, 222, 243, 0.42)');
+  glow.addColorStop(1, 'rgba(117, 222, 243, 0)');
+  context.fillStyle = glow;
+  context.beginPath();
+  context.arc(x, y, 46, 0, Math.PI * 2);
+  context.fill();
+
+  context.strokeStyle = palette.metal;
+  context.lineWidth = 3;
+  context.beginPath();
+  context.moveTo(x, 0);
+  context.lineTo(x, y - 17);
+  context.stroke();
+  context.fillStyle = palette.metalLight;
+  context.fillRect(x - 14, y - 17, 28, 5);
+
+  context.fillStyle = '#73d9eb';
+  context.beginPath();
+  context.moveTo(x, y - 12);
+  context.lineTo(x + 13, y + 1);
+  context.lineTo(x + 9, y + 22);
+  context.lineTo(x, y + 30);
+  context.lineTo(x - 10, y + 20);
+  context.lineTo(x - 13, y + 2);
+  context.closePath();
+  context.fill();
+  context.fillStyle = '#d7fff1';
+  context.beginPath();
+  context.moveTo(x, y - 8);
+  context.lineTo(x + 3, y + 3);
+  context.lineTo(x + 1, y + 23);
+  context.lineTo(x - 6, y + 4);
+  context.closePath();
+  context.fill();
+
+  context.fillStyle = '#c9fbef';
+  for (const [moteX, moteY, radius] of [[x - 25, y + 6, 2], [x + 23, y - 11, 2], [x + 17, y + 32, 1.5]]) {
+    context.beginPath();
+    context.arc(moteX, moteY, radius, 0, Math.PI * 2);
+    context.fill();
+  }
+
+  context.restore();
+}
+
+function drawPhaseCoil(x, y, palette) {
+  context.save();
+  context.fillStyle = palette.wallShadow;
+  context.fillRect(x - 6, y - 42, 12, 54);
+  context.fillStyle = palette.metalLight;
+  context.fillRect(x - 14, y - 39, 28, 6);
+  context.fillRect(x - 14, y + 8, 28, 6);
+  context.strokeStyle = '#77d4e5';
+  context.lineWidth = 4;
+  context.beginPath();
+  context.ellipse(x, y - 15, 23, 12, 0, 0, Math.PI * 2);
+  context.ellipse(x, y - 15, 14, 7, 0, 0, Math.PI * 2);
+  context.stroke();
+  context.fillStyle = '#c9fbef';
+  context.beginPath();
+  context.arc(x, y - 15, 5, 0, Math.PI * 2);
+  context.fill();
+  context.strokeStyle = palette.accentLight;
+  context.lineWidth = 2;
+  context.beginPath();
+  context.moveTo(x - 20, y + 19);
+  context.lineTo(x - 12, y + 24);
+  context.lineTo(x - 4, y + 19);
+  context.lineTo(x + 4, y + 24);
+  context.lineTo(x + 12, y + 19);
+  context.lineTo(x + 20, y + 24);
+  context.stroke();
+  context.restore();
+}
+
 function drawPlatforms(palette) {
   for (const platform of platforms) {
     const isMetal = platform.kind === 'metal';
@@ -653,6 +817,7 @@ function draw(time) {
   const palette = palettes[dimension];
   context.clearRect(0, 0, width, height);
   drawBackground(palette);
+  drawDimensionObjects(palette);
   drawPlatforms(palette);
   drawPlayer(palette, time);
 }
