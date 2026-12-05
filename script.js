@@ -1,10 +1,25 @@
 const canvas = document.querySelector('#game');
-const context = canvas.getContext('2d');
+let context = canvas.getContext('2d');
 const dimensionReadout = document.querySelector('#dimension-readout');
 const dimensionName = document.querySelector('#dimension-name');
 
 const width = canvas.width;
 const height = canvas.height;
+const roomCanvases = {
+  orange: document.createElement('canvas'),
+  blue: document.createElement('canvas'),
+};
+
+for (const roomCanvas of Object.values(roomCanvases)) {
+  roomCanvas.width = width;
+  roomCanvas.height = height;
+}
+
+const roomContexts = {
+  orange: roomCanvases.orange.getContext('2d'),
+  blue: roomCanvases.blue.getContext('2d'),
+};
+
 const gravity = 1800;
 const moveSpeed = 280;
 const moveAcceleration = 1800;
@@ -37,6 +52,7 @@ const player = {
 
 let dimension = 'orange';
 let previousTime = 0;
+let dimensionTransition = null;
 
 const palettes = {
   orange: {
@@ -86,7 +102,16 @@ const palettes = {
 };
 
 function setDimension(nextDimension) {
+  if (nextDimension === dimension) return;
+
+  const previousDimension = dimension;
   dimension = nextDimension;
+  dimensionTransition = {
+    from: previousDimension,
+    to: nextDimension,
+    startedAt: performance.now(),
+    duration: 360,
+  };
   dimensionReadout.dataset.dimension = dimension;
   dimensionName.textContent = dimension.toUpperCase();
 }
@@ -554,8 +579,8 @@ function drawGear(x, y, radius, palette) {
   context.restore();
 }
 
-function drawDimensionObjects(palette) {
-  if (dimension === 'orange') {
+function drawDimensionObjects(palette, activeDimension) {
+  if (activeDimension === 'orange') {
     drawAmberLantern(520, 126, palette);
     drawSteamValve(916, 132, palette);
     return;
@@ -718,10 +743,10 @@ function drawPhaseCoil(x, y, palette) {
   context.restore();
 }
 
-function drawPlatforms(palette) {
+function drawPlatforms(palette, activeDimension) {
   for (const platform of platforms) {
     const isMetal = platform.kind === 'metal';
-    const isActive = platform.dimension === null || platform.dimension === dimension;
+    const isActive = platform.dimension === null || platform.dimension === activeDimension;
     const platformPalette = platform.dimension === null ? palette : palettes[platform.dimension];
     context.save();
     context.globalAlpha = isActive ? 1 : 0.28;
@@ -813,13 +838,66 @@ function drawPlayer(palette, time) {
   context.fillRect(x + (player.facing > 0 ? 17 : 9), y + 8, 4, 4);
 }
 
+function renderRoom(activeDimension) {
+  const mainContext = context;
+  context = roomContexts[activeDimension];
+
+  try {
+    const palette = palettes[activeDimension];
+    context.clearRect(0, 0, width, height);
+    drawBackground(palette);
+    drawDimensionObjects(palette, activeDimension);
+    drawPlatforms(palette, activeDimension);
+  } finally {
+    context = mainContext;
+  }
+}
+
+function drawTransitionEffect(progress, activeDimension) {
+  const palette = palettes[activeDimension];
+  const centerX = player.x + player.width / 2;
+  const centerY = player.y + player.height / 2;
+
+  context.save();
+  context.globalCompositeOperation = 'screen';
+  context.globalAlpha = (1 - progress) * 0.58;
+  context.fillStyle = palette.glow;
+  context.fillRect(0, 0, width, height);
+  context.globalAlpha = (1 - progress) * 0.9;
+  context.strokeStyle = palette.accentLight;
+  context.lineWidth = 5 - progress * 3;
+  context.shadowColor = palette.accentLight;
+  context.shadowBlur = 24 * (1 - progress);
+  context.beginPath();
+  context.arc(centerX, centerY, 20 + progress * 76, 0, Math.PI * 2);
+  context.stroke();
+  context.restore();
+}
+
 function draw(time) {
-  const palette = palettes[dimension];
-  context.clearRect(0, 0, width, height);
-  drawBackground(palette);
-  drawDimensionObjects(palette);
-  drawPlatforms(palette);
-  drawPlayer(palette, time);
+  if (dimensionTransition) {
+    const elapsed = time - dimensionTransition.startedAt;
+    const linearProgress = Math.min(elapsed / dimensionTransition.duration, 1);
+    const progress = linearProgress * linearProgress * (3 - 2 * linearProgress);
+    const { from, to } = dimensionTransition;
+
+    renderRoom(from);
+    renderRoom(to);
+    context.clearRect(0, 0, width, height);
+    context.drawImage(roomCanvases[from], 0, 0);
+    context.globalAlpha = progress;
+    context.drawImage(roomCanvases[to], 0, 0);
+    context.globalAlpha = 1;
+    drawTransitionEffect(progress, to);
+
+    if (linearProgress >= 1) {
+      dimensionTransition = null;
+    }
+  } else {
+    renderRoom(dimension);
+  }
+
+  drawPlayer(palettes[dimension], time);
 }
 
 function frame(time) {

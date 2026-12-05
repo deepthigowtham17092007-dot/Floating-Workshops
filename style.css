@@ -89,6 +89,17 @@ body {
   min-width: 152px;
   padding: 8px 12px;
   border-left: 1px solid var(--line);
+  transition: background-color 220ms ease, border-color 220ms ease;
+}
+
+.dimension-readout[data-dimension="orange"] {
+  border-left-color: var(--orange);
+  background-color: rgba(242, 123, 66, 0.08);
+}
+
+.dimension-readout[data-dimension="blue"] {
+  border-left-color: var(--blue);
+  background-color: rgba(102, 185, 232, 0.08);
 }
 
 .readout-dot {
@@ -98,6 +109,7 @@ body {
   border-radius: 50%;
   background: var(--orange);
   box-shadow: 0 0 12px color-mix(in srgb, var(--orange), transparent 25%);
+  transition: background-color 220ms ease, box-shadow 220ms ease;
 }
 
 .dimension-readout[data-dimension="blue"] .readout-dot {
@@ -117,10 +129,21 @@ body {
   font-size: 19px;
   line-height: 1;
   letter-spacing: 0.05em;
+  text-shadow: 0 0 10px rgba(242, 123, 66, 0.24);
+  transition: color 220ms ease, text-shadow 220ms ease;
 }
 
 .dimension-readout[data-dimension="blue"] strong {
   color: var(--blue);
+  text-shadow: 0 0 10px rgba(102, 185, 232, 0.3);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dimension-readout,
+  .readout-dot,
+  .dimension-readout strong {
+    transition: none;
+  }
 }
 
 .game-frame {
