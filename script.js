@@ -42,26 +42,44 @@ const palettes = {
   orange: {
     sky: '#e8c99a',
     skyShade: '#f0d9b2',
+    skyGlow: '#f7e2b9',
+    cloud: '#f4dfb6',
     far: '#a9a77f',
+    island: '#65736a',
+    islandTop: '#9e9c73',
     wall: '#c0a078',
+    wallLight: '#ddbd8d',
+    wallShadow: '#876d55',
     wallLine: '#9b7c5e',
     accent: '#e67a43',
+    accentLight: '#f2b15f',
     platform: '#74553e',
     platformTop: '#ad8053',
     metal: '#687a75',
+    metalLight: '#b5b99c',
+    floor: '#6f6954',
     player: '#e5723d',
     glow: 'rgba(255, 163, 87, 0.24)',
   },
   blue: {
     sky: '#9bc4ce',
     skyShade: '#c0dadd',
+    skyGlow: '#e0e8ce',
+    cloud: '#dce9da',
     far: '#738f96',
+    island: '#4d707a',
+    islandTop: '#8da99c',
     wall: '#91adb0',
+    wallLight: '#b7ccbf',
+    wallShadow: '#587781',
     wallLine: '#69888d',
     accent: '#3a83b1',
+    accentLight: '#87c9d8',
     platform: '#425e66',
     platformTop: '#708e91',
     metal: '#526a78',
+    metalLight: '#c0d3bd',
+    floor: '#4b6870',
     player: '#397fac',
     glow: 'rgba(115, 218, 243, 0.28)',
   },
@@ -160,58 +178,188 @@ function approach(value, target, amount) {
 
 function drawBackground(palette) {
   const sky = context.createLinearGradient(0, 0, 0, height);
-  sky.addColorStop(0, palette.skyShade);
+  sky.addColorStop(0, palette.skyGlow);
+  sky.addColorStop(0.55, palette.skyShade);
   sky.addColorStop(1, palette.sky);
   context.fillStyle = sky;
   context.fillRect(0, 0, width, height);
 
   context.fillStyle = palette.glow;
   context.beginPath();
-  context.arc(780, 112, 145, 0, Math.PI * 2);
+  context.arc(770, 108, 126, 0, Math.PI * 2);
   context.fill();
+
+  context.fillStyle = palette.skyGlow;
+  context.beginPath();
+  context.arc(770, 108, 42, 0, Math.PI * 2);
+  context.fill();
+
+  drawCloud(125, 153, 0.75, palette);
+  drawCloud(826, 205, 0.62, palette);
+  drawFloatingIsland(86, 334, 0.86, palette);
+  drawFloatingIsland(718, 319, 1.12, palette);
 
   context.fillStyle = palette.far;
   context.beginPath();
-  context.moveTo(0, 300);
-  context.lineTo(115, 240);
-  context.lineTo(222, 286);
-  context.lineTo(360, 214);
-  context.lineTo(485, 284);
-  context.lineTo(620, 228);
-  context.lineTo(780, 294);
-  context.lineTo(930, 222);
-  context.lineTo(960, 242);
+  context.moveTo(0, 342);
+  context.lineTo(105, 276);
+  context.lineTo(198, 319);
+  context.lineTo(326, 247);
+  context.lineTo(435, 314);
+  context.lineTo(555, 260);
+  context.lineTo(684, 321);
+  context.lineTo(822, 250);
+  context.lineTo(960, 300);
   context.lineTo(960, 472);
   context.lineTo(0, 472);
   context.closePath();
   context.fill();
 
-  context.fillStyle = palette.wall;
-  context.fillRect(0, 0, width, 188);
-  context.fillStyle = palette.wallLine;
-  context.fillRect(0, 183, width, 6);
-
-  for (let x = 26; x < width; x += 116) {
-    context.fillStyle = 'rgba(53, 65, 58, 0.12)';
-    context.fillRect(x, 0, 2, 184);
-    context.fillStyle = 'rgba(255, 239, 206, 0.16)';
-    context.fillRect(x + 3, 0, 1, 184);
-  }
-
+  drawInteriorWall(palette);
   drawWindow(584, 48, palette);
   drawPipework(palette);
   drawWorkshopDetails(palette);
 }
 
+function drawCloud(x, y, scale, palette) {
+  context.fillStyle = palette.cloud;
+  context.globalAlpha = 0.58;
+  context.beginPath();
+  context.ellipse(x, y, 44 * scale, 10 * scale, 0, 0, Math.PI * 2);
+  context.ellipse(x - 20 * scale, y - 4 * scale, 19 * scale, 13 * scale, 0, 0, Math.PI * 2);
+  context.ellipse(x + 7 * scale, y - 9 * scale, 24 * scale, 19 * scale, 0, 0, Math.PI * 2);
+  context.ellipse(x + 29 * scale, y - 3 * scale, 18 * scale, 12 * scale, 0, 0, Math.PI * 2);
+  context.fill();
+  context.globalAlpha = 1;
+}
+
+function drawFloatingIsland(x, y, scale, palette) {
+  context.save();
+  context.translate(x, y);
+  context.scale(scale, scale);
+
+  context.fillStyle = palette.island;
+  context.beginPath();
+  context.moveTo(-78, 0);
+  context.lineTo(-54, -13);
+  context.lineTo(-20, -17);
+  context.lineTo(4, -10);
+  context.lineTo(30, -15);
+  context.lineTo(73, -2);
+  context.lineTo(48, 15);
+  context.lineTo(27, 21);
+  context.lineTo(16, 43);
+  context.lineTo(0, 27);
+  context.lineTo(-16, 47);
+  context.lineTo(-30, 20);
+  context.lineTo(-58, 15);
+  context.closePath();
+  context.fill();
+
+  context.fillStyle = palette.islandTop;
+  context.beginPath();
+  context.moveTo(-78, 0);
+  context.lineTo(-54, -13);
+  context.lineTo(-20, -17);
+  context.lineTo(4, -10);
+  context.lineTo(30, -15);
+  context.lineTo(73, -2);
+  context.lineTo(51, 5);
+  context.lineTo(20, 2);
+  context.lineTo(-12, 7);
+  context.lineTo(-44, 4);
+  context.closePath();
+  context.fill();
+
+  context.strokeStyle = palette.wallShadow;
+  context.lineWidth = 2;
+  context.beginPath();
+  context.moveTo(-38, 18);
+  context.lineTo(-29, 36);
+  context.moveTo(35, 14);
+  context.lineTo(27, 33);
+  context.stroke();
+  context.restore();
+}
+
+function drawInteriorWall(palette) {
+  const wall = context.createLinearGradient(0, 0, 0, 190);
+  wall.addColorStop(0, palette.wallLight);
+  wall.addColorStop(1, palette.wall);
+  context.fillStyle = wall;
+  context.fillRect(0, 0, width, 190);
+
+  context.fillStyle = 'rgba(41, 54, 51, 0.12)';
+  context.fillRect(0, 22, width, 4);
+  context.fillRect(0, 168, width, 3);
+
+  for (let x = 42; x < width; x += 116) {
+    context.fillStyle = 'rgba(57, 63, 53, 0.1)';
+    context.fillRect(x, 30, 72, 128);
+    context.fillStyle = 'rgba(255, 241, 208, 0.14)';
+    context.fillRect(x + 3, 33, 66, 122);
+    context.fillStyle = palette.wallShadow;
+    context.globalAlpha = 0.42;
+    for (const boltY of [38, 151]) {
+      context.beginPath();
+      context.arc(x + 9, boltY, 2, 0, Math.PI * 2);
+      context.arc(x + 62, boltY, 2, 0, Math.PI * 2);
+      context.fill();
+    }
+    context.globalAlpha = 1;
+  }
+
+  context.fillStyle = palette.wallShadow;
+  context.fillRect(0, 183, width, 8);
+  context.fillStyle = palette.metalLight;
+  context.fillRect(0, 181, width, 3);
+  context.fillStyle = palette.accent;
+  context.fillRect(0, 191, width, 5);
+
+  context.fillStyle = palette.metal;
+  context.fillRect(0, 190, 18, 282);
+  context.fillRect(width - 18, 190, 18, 282);
+  context.fillStyle = palette.metalLight;
+  context.fillRect(18, 190, 4, 282);
+  context.fillRect(width - 22, 190, 4, 282);
+
+  for (const x of [7, width - 11]) {
+    context.fillStyle = palette.accentLight;
+    for (let y = 206; y < 466; y += 42) {
+      context.fillRect(x, y, 4, 18);
+    }
+  }
+}
+
 function drawWindow(x, y, palette) {
-  context.fillStyle = '#536d6d';
-  context.fillRect(x - 7, y - 7, 178, 114);
-  context.fillStyle = palette.skyShade;
+  context.fillStyle = palette.wallShadow;
+  context.fillRect(x - 10, y - 10, 184, 120);
+  context.fillStyle = palette.metal;
+  context.fillRect(x - 5, y - 5, 174, 110);
+
+  context.save();
+  context.beginPath();
+  context.rect(x + 3, y + 3, 158, 94);
+  context.clip();
+  const windowSky = context.createLinearGradient(x, y, x, y + 100);
+  windowSky.addColorStop(0, palette.skyGlow);
+  windowSky.addColorStop(1, palette.sky);
+  context.fillStyle = windowSky;
   context.fillRect(x, y, 164, 100);
-  context.fillStyle = 'rgba(255, 246, 214, 0.46)';
-  context.fillRect(x + 10, y + 9, 144, 82);
+  drawCloud(x + 119, y + 42, 0.38, palette);
+  drawFloatingIsland(x + 50, y + 76, 0.35, palette);
+  context.fillStyle = 'rgba(255, 250, 224, 0.26)';
+  context.beginPath();
+  context.moveTo(x + 8, y + 3);
+  context.lineTo(x + 45, y + 3);
+  context.lineTo(x + 106, y + 97);
+  context.lineTo(x + 71, y + 97);
+  context.closePath();
+  context.fill();
+  context.restore();
+
   context.strokeStyle = palette.wallLine;
-  context.lineWidth = 6;
+  context.lineWidth = 5;
   context.strokeRect(x, y, 164, 100);
   context.beginPath();
   context.moveTo(x + 82, y);
@@ -219,11 +367,20 @@ function drawWindow(x, y, palette) {
   context.moveTo(x, y + 50);
   context.lineTo(x + 164, y + 50);
   context.stroke();
+
+  context.fillStyle = palette.accentLight;
+  for (const [boltX, boltY] of [[x - 3, y - 3], [x + 163, y - 3], [x - 3, y + 97], [x + 163, y + 97]]) {
+    context.beginPath();
+    context.arc(boltX, boltY, 2, 0, Math.PI * 2);
+    context.fill();
+  }
 }
 
 function drawPipework(palette) {
-  context.strokeStyle = palette.metal;
-  context.lineWidth = 12;
+  context.lineCap = 'round';
+  context.lineJoin = 'round';
+  context.strokeStyle = palette.wallShadow;
+  context.lineWidth = 18;
   context.beginPath();
   context.moveTo(28, 0);
   context.lineTo(28, 92);
@@ -236,57 +393,165 @@ function drawPipework(palette) {
   context.lineTo(444, 78);
   context.stroke();
 
+  context.strokeStyle = palette.metal;
+  context.lineWidth = 11;
+  context.stroke();
+  context.strokeStyle = palette.metalLight;
+  context.lineWidth = 2;
+  context.stroke();
+  context.lineCap = 'butt';
+
   context.fillStyle = palette.accent;
-  context.fillRect(20, 72, 16, 8);
-  context.fillRect(336, 50, 14, 8);
-  context.fillStyle = '#e5c794';
-  context.fillRect(25, 73, 5, 6);
-  context.fillRect(340, 51, 5, 6);
+  context.fillRect(18, 71, 20, 10);
+  context.fillRect(335, 49, 16, 10);
+  context.fillStyle = palette.accentLight;
+  context.fillRect(21, 73, 5, 6);
+  context.fillRect(339, 51, 5, 6);
+
+  context.fillStyle = palette.wallShadow;
+  context.fillRect(400, 66, 42, 26);
+  context.fillStyle = palette.metalLight;
+  context.fillRect(405, 70, 32, 18);
+  context.strokeStyle = palette.metal;
+  context.lineWidth = 2;
+  context.beginPath();
+  context.arc(421, 79, 7, Math.PI, Math.PI * 1.78);
+  context.stroke();
+  context.fillStyle = palette.accent;
+  context.beginPath();
+  context.arc(421, 79, 2, 0, Math.PI * 2);
+  context.fill();
 }
 
 function drawWorkshopDetails(palette) {
-  context.fillStyle = '#53605b';
-  context.fillRect(72, 220, 112, 78);
-  context.fillStyle = '#d7bd91';
-  context.fillRect(78, 226, 100, 66);
+  context.fillStyle = 'rgba(36, 47, 42, 0.25)';
+  context.fillRect(64, 224, 142, 92);
+  context.fillStyle = palette.wallShadow;
+  context.fillRect(68, 218, 138, 92);
+  context.fillStyle = '#cfb588';
+  context.fillRect(74, 224, 126, 80);
   context.fillStyle = palette.accent;
-  context.fillRect(78, 226, 100, 8);
-  context.fillStyle = '#53605b';
-  context.fillRect(90, 246, 12, 12);
-  context.fillRect(112, 246, 12, 12);
-  context.fillRect(134, 246, 12, 12);
-  context.fillStyle = '#9b7656';
-  context.fillRect(92, 271, 68, 4);
+  context.fillRect(74, 224, 126, 7);
+  context.fillStyle = palette.wallShadow;
+  for (let x = 84; x < 196; x += 18) {
+    for (let y = 244; y < 294; y += 16) {
+      context.beginPath();
+      context.arc(x, y, 2, 0, Math.PI * 2);
+      context.fill();
+    }
+  }
 
-  context.fillStyle = '#4d5e59';
-  context.fillRect(846, 148, 58, 34);
-  context.fillStyle = '#d7bd91';
-  context.fillRect(851, 153, 48, 24);
+  context.strokeStyle = '#52605a';
+  context.lineWidth = 4;
+  context.beginPath();
+  context.moveTo(105, 249);
+  context.lineTo(105, 280);
+  context.lineTo(118, 280);
+  context.lineTo(118, 257);
+  context.moveTo(144, 246);
+  context.lineTo(144, 269);
+  context.lineTo(157, 269);
+  context.stroke();
+  context.fillStyle = palette.accentLight;
+  context.fillRect(127, 249, 7, 32);
+  context.fillRect(167, 257, 12, 6);
+  context.fillStyle = palette.wallShadow;
+  context.fillRect(91, 299, 4, 18);
+  context.fillRect(177, 299, 4, 18);
+
+  drawGear(289, 270, 27, palette);
+
+  context.fillStyle = palette.wallShadow;
+  context.fillRect(839, 210, 77, 48);
+  context.fillStyle = palette.metal;
+  context.fillRect(844, 215, 67, 38);
+  context.fillStyle = '#d6c499';
+  context.fillRect(850, 221, 55, 25);
+  context.fillStyle = palette.accent;
+  context.fillRect(850, 221, 55, 4);
+  context.beginPath();
+  context.arc(865, 235, 8, 0, Math.PI * 2);
+  context.fill();
+  context.fillStyle = palette.metal;
+  context.beginPath();
+  context.arc(865, 235, 3, 0, Math.PI * 2);
+  context.fill();
+  context.fillStyle = palette.wallShadow;
+  context.fillRect(881, 228, 17, 4);
+  context.fillRect(881, 237, 17, 4);
+
+  context.fillStyle = palette.wallShadow;
+  context.fillRect(475, 0, 10, 28);
+  context.fillStyle = palette.metal;
+  context.fillRect(466, 26, 28, 7);
+  context.fillStyle = palette.accentLight;
+  context.beginPath();
+  context.arc(480, 34, 8, 0, Math.PI * 2);
+  context.fill();
   context.fillStyle = palette.accent;
   context.beginPath();
-  context.arc(874, 165, 8, 0, Math.PI * 2);
+  context.arc(480, 34, 4, 0, Math.PI * 2);
   context.fill();
-  context.fillStyle = '#f0d8a5';
-  context.beginPath();
-  context.arc(874, 165, 3, 0, Math.PI * 2);
-  context.fill();
-
-  context.fillStyle = '#9b7656';
-  context.fillRect(220, 330, 58, 40);
-  context.fillRect(228, 320, 42, 10);
-  context.strokeStyle = '#6d573f';
+  context.strokeStyle = palette.wallShadow;
   context.lineWidth = 3;
-  context.strokeRect(220, 330, 58, 40);
-  context.fillStyle = '#c7975d';
-  context.fillRect(230, 339, 16, 9);
-  context.fillRect(251, 339, 17, 9);
+  context.beginPath();
+  context.moveTo(480, 42);
+  context.lineTo(480, 60);
+  context.quadraticCurveTo(480, 71, 490, 71);
+  context.stroke();
 
-  context.fillStyle = '#73847a';
-  context.fillRect(870, 329, 16, 42);
-  context.fillStyle = '#cf9d5d';
-  context.fillRect(865, 324, 26, 8);
-  context.fillStyle = '#394c4b';
-  context.fillRect(874, 371, 8, 10);
+  context.fillStyle = '#816244';
+  context.fillRect(220, 331, 60, 39);
+  context.fillRect(226, 322, 48, 9);
+  context.strokeStyle = '#554637';
+  context.lineWidth = 3;
+  context.strokeRect(220, 331, 60, 39);
+  context.fillStyle = '#ba8b52';
+  context.fillRect(230, 340, 17, 10);
+  context.fillRect(252, 340, 19, 10);
+  context.fillStyle = '#d2ab6e';
+  context.fillRect(232, 342, 13, 2);
+  context.fillRect(254, 342, 15, 2);
+
+  context.fillStyle = palette.metal;
+  context.fillRect(860, 330, 24, 42);
+  context.fillStyle = palette.accentLight;
+  context.fillRect(855, 324, 34, 9);
+  context.fillStyle = palette.wallShadow;
+  context.fillRect(864, 370, 5, 12);
+  context.fillRect(876, 370, 5, 12);
+  context.fillStyle = palette.metalLight;
+  context.fillRect(864, 338, 16, 3);
+  context.fillRect(864, 346, 16, 3);
+}
+
+function drawGear(x, y, radius, palette) {
+  context.save();
+  context.translate(x, y);
+  context.fillStyle = palette.metal;
+  context.strokeStyle = palette.wallShadow;
+  context.lineWidth = 4;
+  context.beginPath();
+  for (let point = 0; point < 24; point += 1) {
+    const angle = (point / 24) * Math.PI * 2;
+    const pointRadius = point % 2 === 0 ? radius : radius * 0.78;
+    const pointX = Math.cos(angle) * pointRadius;
+    const pointY = Math.sin(angle) * pointRadius;
+    if (point === 0) context.moveTo(pointX, pointY);
+    else context.lineTo(pointX, pointY);
+  }
+  context.closePath();
+  context.fill();
+  context.stroke();
+  context.fillStyle = palette.accentLight;
+  context.beginPath();
+  context.arc(0, 0, radius * 0.44, 0, Math.PI * 2);
+  context.fill();
+  context.fillStyle = palette.wallShadow;
+  context.beginPath();
+  context.arc(0, 0, radius * 0.18, 0, Math.PI * 2);
+  context.fill();
+  context.restore();
 }
 
 function drawPlatforms(palette) {
@@ -294,30 +559,60 @@ function drawPlatforms(palette) {
     const isMetal = platform.kind === 'metal';
     const isActive = platform.dimension === null || platform.dimension === dimension;
     const platformPalette = platform.dimension === null ? palette : palettes[platform.dimension];
+    context.save();
     context.globalAlpha = isActive ? 1 : 0.28;
+    context.fillStyle = 'rgba(32, 39, 36, 0.24)';
+    context.fillRect(platform.x + 5, platform.y + platform.height, platform.width - 1, 9);
     context.fillStyle = isMetal ? platformPalette.metal : platformPalette.platform;
     context.fillRect(platform.x, platform.y, platform.width, platform.height);
-    context.fillStyle = isMetal ? '#a4b8aa' : platformPalette.platformTop;
-    context.fillRect(platform.x, platform.y, platform.width, 6);
+    context.fillStyle = isMetal ? platformPalette.metalLight : platformPalette.platformTop;
+    context.fillRect(platform.x, platform.y, platform.width, 7);
     context.fillStyle = platform.dimension === null ? palette.accent : platformPalette.accent;
     context.fillRect(platform.x, platform.y, platform.width, 3);
 
     if (platform.kind === 'floor') {
-      context.fillStyle = 'rgba(32, 43, 40, 0.2)';
-      for (let x = 0; x < width; x += 48) {
-        context.fillRect(x, platform.y + 24, 28, 3);
+      context.fillStyle = platformPalette.floor;
+      context.fillRect(platform.x, platform.y + 7, platform.width, platform.height - 7);
+      context.fillStyle = 'rgba(30, 39, 36, 0.22)';
+      for (let x = 0; x < width; x += 64) {
+        context.fillRect(x, platform.y + 26, 42, 3);
+        context.fillRect(x + 16, platform.y + 47, 26, 2);
+      }
+      context.fillStyle = platformPalette.metal;
+      context.fillRect(0, platform.y + 7, width, 5);
+      context.fillStyle = platformPalette.accent;
+      for (let x = 4; x < width; x += 34) {
+        context.fillRect(x, platform.y + 13, 18, 4);
       }
     } else {
-      context.fillStyle = 'rgba(34, 43, 40, 0.35)';
-      for (let x = platform.x + 14; x < platform.x + platform.width - 8; x += 38) {
-        context.fillRect(x, platform.y + 10, 4, 4);
+      if (isMetal) {
+        context.fillStyle = 'rgba(231, 240, 218, 0.2)';
+        for (let x = platform.x + 18; x < platform.x + platform.width - 6; x += 28) {
+          context.fillRect(x, platform.y + 10, 2, 7);
+        }
+        context.fillStyle = platformPalette.wallShadow;
+        for (const boltX of [platform.x + 9, platform.x + platform.width - 13]) {
+          context.beginPath();
+          context.arc(boltX, platform.y + 14, 2, 0, Math.PI * 2);
+          context.fill();
+        }
+      } else {
+        context.fillStyle = 'rgba(54, 38, 29, 0.28)';
+        context.fillRect(platform.x + 4, platform.y + 11, platform.width - 8, 2);
+        for (let x = platform.x + 34; x < platform.x + platform.width - 8; x += 42) {
+          context.fillRect(x, platform.y + 2, 2, 4);
+        }
       }
-      context.fillStyle = 'rgba(60, 63, 53, 0.32)';
-      context.fillRect(platform.x + 12, platform.y + platform.height, 5, 13);
-      context.fillRect(platform.x + platform.width - 18, platform.y + platform.height, 5, 13);
+
+      context.fillStyle = platformPalette.metal;
+      context.fillRect(platform.x + 12, platform.y + platform.height, 7, 12);
+      context.fillRect(platform.x + platform.width - 19, platform.y + platform.height, 7, 12);
+      context.fillStyle = platformPalette.metalLight;
+      context.fillRect(platform.x + 13, platform.y + platform.height, 2, 12);
+      context.fillRect(platform.x + platform.width - 18, platform.y + platform.height, 2, 12);
     }
 
-    context.globalAlpha = 1;
+    context.restore();
   }
 }
 
