@@ -3,6 +3,8 @@ let context = canvas.getContext('2d');
 const dimensionReadout = document.querySelector('#dimension-readout');
 const dimensionName = document.querySelector('#dimension-name');
 const levelNumber = document.querySelector('#level-number');
+const frameStampLabel = document.querySelector('#frame-stamp-label');
+const frameStampScene = document.querySelector('#frame-stamp-scene');
 const objectiveTitle = document.querySelector('#objective-title');
 const objectiveDescription = document.querySelector('#objective-description');
 const hintText = document.querySelector('#hint-text');
@@ -48,42 +50,65 @@ const jumpBufferDuration = 0.12;
 const coyoteTimeDuration = 0.12;
 const landingAnimationDuration = 0.28;
 const keys = new Set();
-const platforms = [
-  { x: 0, y: 472, width, height: 68, kind: 'floor', dimension: null },
-  {
-    x: 154,
-    previousX: 154,
-    y: 374,
-    width: 178,
-    height: 20,
-    kind: 'wood',
-    dimension: 'orange',
-    drift: { minX: 154, maxX: 472, speed: 48, direction: 1, progress: 0, pauseRemaining: 0, pauseDuration: 0.85 },
-  },
-  {
-    x: 402,
-    previousX: 402,
-    y: 310,
-    width: 156,
-    height: 20,
-    kind: 'metal',
-    dimension: 'blue',
-    drift: { minX: 402, maxX: 592, speed: 44, direction: 1, progress: 0, pauseRemaining: 0, pauseDuration: 0.85 },
-  },
-  { x: 650, y: 370, width: 176, height: 20, kind: 'wood', dimension: 'orange' },
-  { x: 748, y: 258, width: 122, height: 20, kind: 'metal', dimension: 'blue' },
+const platformLayouts = [
+  [
+    { id: 'floor', x: 0, y: 472, width, height: 68, kind: 'floor', dimension: null },
+    {
+      id: 'orange-lift',
+      x: 110,
+      previousX: 110,
+      y: 400,
+      width: 160,
+      height: 20,
+      kind: 'wood',
+      dimension: 'orange',
+      drift: { minX: 110, maxX: 330, speed: 42, direction: 1, progress: 0, pauseRemaining: 0, pauseDuration: 0.85 },
+    },
+    {
+      id: 'blue-lift',
+      x: 360,
+      previousX: 360,
+      y: 340,
+      width: 160,
+      height: 20,
+      kind: 'metal',
+      dimension: 'blue',
+      drift: { minX: 360, maxX: 460, speed: 36, direction: 1, progress: 0, pauseRemaining: 0, pauseDuration: 0.85 },
+    },
+    { id: 'orange-dock', x: 580, y: 382, width: 170, height: 20, kind: 'wood', dimension: 'orange' },
+    { id: 'blue-overlook', x: 730, y: 292, width: 150, height: 20, kind: 'metal', dimension: 'blue' },
+  ],
+  [
+    { id: 'floor', x: 0, y: 472, width, height: 68, kind: 'floor', dimension: null },
+    { id: 'engine-entry', x: 105, y: 408, width: 150, height: 20, kind: 'wood', dimension: 'orange' },
+    { id: 'phase-step', x: 290, y: 354, width: 150, height: 20, kind: 'metal', dimension: 'blue' },
+    {
+      id: 'engine-lift',
+      x: 460,
+      previousX: 460,
+      y: 302,
+      width: 150,
+      height: 20,
+      kind: 'wood',
+      dimension: 'orange',
+      drift: { minX: 450, maxX: 510, speed: 32, direction: 1, progress: 0, pauseRemaining: 0, pauseDuration: 0.75 },
+    },
+    { id: 'crystal-deck', x: 640, y: 354, width: 150, height: 20, kind: 'metal', dimension: 'blue' },
+    { id: 'coil-deck', x: 805, y: 408, width: 130, height: 20, kind: 'metal', dimension: 'blue' },
+  ],
 ];
 
 const parts = [
-  { id: 'copper-valve', name: 'Copper valve', dimension: 'orange', hint: 'ride the drifting wooden platform across the left-to-middle part of the workshop', platform: platforms[1], offsetX: 38, width: 18, height: 20, x: 0, y: 0, collected: false },
-  { id: 'brass-gear', name: 'Brass gear', dimension: 'orange', hint: 'jump onto the wooden platform on the right side', platform: platforms[3], offsetX: 112, width: 18, height: 20, x: 0, y: 0, collected: false },
-  { id: 'resonance-crystal', name: 'Resonance crystal', dimension: 'blue', hint: 'ride the drifting metal platform near the middle of the workshop', platform: platforms[2], offsetX: 42, width: 18, height: 20, x: 0, y: 0, collected: false },
-  { id: 'phase-coil', name: 'Phase coil', dimension: 'blue', hint: 'jump onto the metal platform in the upper-right area', platform: platforms[4], offsetX: 52, width: 18, height: 20, x: 0, y: 0, collected: false },
+  { id: 'copper-valve', name: 'Copper valve', dimension: 'orange', hints: ['ride the low Orange lift near the starting dock', 'ride the Orange entry platform near the starting dock'], platformIds: ['orange-lift', 'engine-entry'], offsets: [64, 64], width: 18, height: 20, x: 0, y: 0, collected: false },
+  { id: 'brass-gear', name: 'Brass gear', dimension: 'orange', hints: ['jump onto the Orange dock on the right', 'jump onto the Orange engine lift'], platformIds: ['orange-dock', 'engine-lift'], offsets: [90, 104], width: 18, height: 20, x: 0, y: 0, collected: false },
+  { id: 'resonance-crystal', name: 'Resonance crystal', dimension: 'blue', hints: ['ride the drifting Blue platform near the center', 'reach the Blue crystal deck just beyond the engine lift'], platformIds: ['blue-lift', 'crystal-deck'], offsets: [28, 62], width: 18, height: 20, x: 0, y: 0, collected: false },
+  { id: 'phase-coil', name: 'Phase coil', dimension: 'blue', hints: ['jump to the Blue overlook in the upper-right', 'jump onto the final Blue coil deck at the right'], platformIds: ['blue-overlook', 'coil-deck'], offsets: [52, 52], width: 18, height: 20, x: 0, y: 0, collected: false },
 ];
 
 const levels = [
   {
     title: 'RESTORE THE SKYDOCK',
+    sceneName: 'SKYDOCK',
     description: 'Move with A/D or ←/→; jump with Space, W, or ↑. Collect all four parts across both dimensions, then assemble them at the bench.',
     partIds: ['copper-valve', 'brass-gear', 'resonance-crystal', 'phase-coil'],
     collectionHint: 'across both dimensions',
@@ -92,7 +117,8 @@ const levels = [
   },
   {
     title: 'REPAIR THE BLUE PHASE ENGINE',
-    description: 'Switch to Blue with E. Collect the Resonance crystal and Phase coil, then assemble both at the bench.',
+    sceneName: 'PHASE ENGINE',
+    description: 'Switch dimensions with E to cross the engine route. Collect the Resonance crystal and Phase coil in Blue, then assemble both at the bench.',
     partIds: ['resonance-crystal', 'phase-coil'],
     collectionHint: 'in the Blue dimension',
     completionKicker: 'PHASE ENGINE ONLINE',
@@ -102,6 +128,7 @@ const levels = [
 
 let currentLevelIndex = 0;
 let unlockedLevelIndex = 0;
+let platforms = platformLayouts[currentLevelIndex];
 let requiredParts = levels[0].partIds.length;
 const assemblyArea = { x: 820, y: 400, width: 140, height: 72 };
 let collectedParts = 0;
@@ -480,12 +507,12 @@ function showPuzzleHint() {
   if (!nextPart) {
     const nextDimensionPart = missingParts[0];
     const targetDimension = nextDimensionPart.dimension[0].toUpperCase() + nextDimensionPart.dimension.slice(1);
-    hintText.textContent = `${nextDimensionPart.name} is in the ${targetDimension} dimension: ${nextDimensionPart.hint}. Press E to switch; only platforms in your current dimension are solid.`;
+    hintText.textContent = `${nextDimensionPart.name} is in the ${targetDimension} dimension: ${nextDimensionPart.hints[currentLevelIndex]}. Press E to switch; only platforms in your current dimension are solid.`;
     return;
   }
 
   const partDimension = nextPart.dimension[0].toUpperCase() + nextPart.dimension.slice(1);
-  hintText.textContent = `${nextPart.name} is in the ${partDimension} dimension: ${nextPart.hint}. Move and jump into its glowing marker to collect it.`;
+  hintText.textContent = `${nextPart.name} is in the ${partDimension} dimension: ${nextPart.hints[currentLevelIndex]}. Move and jump into its glowing marker to collect it.`;
 }
 
 function updatePartsHud() {
@@ -505,8 +532,9 @@ function updatePartsHud() {
 
 function updateCollectibles() {
   for (const part of parts) {
-    part.x = part.platform.x + part.offsetX;
-    part.y = part.platform.y - part.height + 2;
+    const platform = getPartPlatform(part);
+    part.x = platform.x + part.offsets[currentLevelIndex];
+    part.y = platform.y - part.height + 2;
 
     if (!levels[currentLevelIndex].partIds.includes(part.id) || part.collected || part.dimension !== dimension) continue;
 
@@ -543,6 +571,15 @@ function updateCollectibles() {
       }
     }
   }
+}
+
+function getPartPlatform(part) {
+  const platformId = part.platformIds[currentLevelIndex];
+  const platform = platforms.find((item) => item.id === platformId);
+  if (!platform) {
+    throw new Error(`No platform found for ${part.name} in level ${currentLevelIndex + 1}.`);
+  }
+  return platform;
 }
 
 function updateCollectionEffects(delta) {
@@ -632,6 +669,7 @@ function startNextLevel() {
 }
 
 function restartGame() {
+  platforms = platformLayouts[currentLevelIndex];
   keys.clear();
   assemblyRequested = false;
   collectedParts = 0;
@@ -655,8 +693,9 @@ function restartGame() {
 
   for (const part of parts) {
     part.collected = false;
-    part.x = part.platform.x + part.offsetX;
-    part.y = part.platform.y - part.height + 2;
+    const platform = getPartPlatform(part);
+    part.x = platform.x + part.offsets[currentLevelIndex];
+    part.y = platform.y - part.height + 2;
   }
 
   player.x = 74;
@@ -678,6 +717,8 @@ function restartGame() {
   dimensionReadout.dataset.dimension = dimension;
   dimensionName.textContent = dimension.toUpperCase();
   levelNumber.textContent = `LEVEL ${currentLevelIndex + 1}`;
+  frameStampLabel.textContent = `FIELD TEST 0${currentLevelIndex + 1}`;
+  frameStampScene.textContent = levels[currentLevelIndex].sceneName;
   objectiveTitle.textContent = levels[currentLevelIndex].title;
   objectiveDescription.textContent = levels[currentLevelIndex].description;
   restartLevelButton.textContent = `RESTART LEVEL ${currentLevelIndex + 1}`;
@@ -711,31 +752,57 @@ function drawBackground(palette) {
   context.arc(770, 108, 42, 0, Math.PI * 2);
   context.fill();
 
-  drawCloud(125, 153, 0.75, palette);
-  drawCloud(826, 205, 0.62, palette);
-  drawFloatingIsland(86, 334, 0.86, palette);
-  drawFloatingIsland(718, 319, 1.12, palette);
+  if (currentLevelIndex === 0) {
+    drawCloud(125, 153, 0.75, palette);
+    drawCloud(826, 205, 0.62, palette);
+    drawFloatingIsland(86, 334, 0.86, palette);
+    drawFloatingIsland(718, 319, 1.12, palette);
+  } else {
+    drawCloud(190, 132, 0.62, palette);
+    drawCloud(800, 151, 0.82, palette);
+    drawFloatingIsland(156, 354, 0.76, palette);
+    drawFloatingIsland(825, 338, 0.92, palette);
+  }
 
   context.fillStyle = palette.far;
   context.beginPath();
-  context.moveTo(0, 342);
-  context.lineTo(105, 276);
-  context.lineTo(198, 319);
-  context.lineTo(326, 247);
-  context.lineTo(435, 314);
-  context.lineTo(555, 260);
-  context.lineTo(684, 321);
-  context.lineTo(822, 250);
-  context.lineTo(960, 300);
+  if (currentLevelIndex === 0) {
+    context.moveTo(0, 342);
+    context.lineTo(105, 276);
+    context.lineTo(198, 319);
+    context.lineTo(326, 247);
+    context.lineTo(435, 314);
+    context.lineTo(555, 260);
+    context.lineTo(684, 321);
+    context.lineTo(822, 250);
+    context.lineTo(960, 300);
+  } else {
+    context.moveTo(0, 350);
+    context.lineTo(120, 294);
+    context.lineTo(245, 330);
+    context.lineTo(365, 270);
+    context.lineTo(490, 318);
+    context.lineTo(610, 278);
+    context.lineTo(748, 326);
+    context.lineTo(866, 268);
+    context.lineTo(960, 306);
+  }
   context.lineTo(960, 472);
   context.lineTo(0, 472);
   context.closePath();
   context.fill();
 
   drawInteriorWall(palette);
-  drawWindow(584, 48, palette);
-  drawPipework(palette);
-  drawWorkshopDetails(palette);
+  if (currentLevelIndex === 0) {
+    drawWindow(584, 48, palette);
+    drawPipework(palette);
+    drawWorkshopDetails(palette);
+    drawSkydockSign(palette);
+  } else {
+    drawWindow(72, 48, palette);
+    drawPipework(palette);
+    drawPhaseEngineWorkshop(palette);
+  }
 }
 
 function drawCloud(x, y, scale, palette) {
@@ -1042,6 +1109,118 @@ function drawWorkshopDetails(palette) {
   context.fillRect(864, 346, 16, 3);
 }
 
+function drawSkydockSign(palette) {
+  context.save();
+  context.fillStyle = 'rgba(36, 47, 42, 0.3)';
+  context.fillRect(336, 211, 176, 54);
+  context.fillStyle = palette.wallShadow;
+  context.fillRect(341, 205, 166, 52);
+  context.fillStyle = palette.metal;
+  context.fillRect(347, 211, 154, 40);
+  context.fillStyle = palette.wallLight;
+  context.fillRect(353, 217, 142, 28);
+  context.fillStyle = palette.accent;
+  context.fillRect(353, 217, 142, 5);
+  context.fillStyle = palette.wallShadow;
+  context.font = 'bold 12px monospace';
+  context.textAlign = 'center';
+  context.fillText('SKYDOCK', 424, 237);
+  context.fillStyle = palette.accentLight;
+  for (const lightX of [361, 487]) {
+    context.beginPath();
+    context.arc(lightX, 231, 2, 0, Math.PI * 2);
+    context.fill();
+  }
+  context.restore();
+}
+
+function drawPhaseEngineWorkshop(palette) {
+  const coreX = 480;
+  const coreY = 294;
+
+  context.save();
+  context.fillStyle = 'rgba(24, 39, 42, 0.4)';
+  context.fillRect(352, 201, 256, 200);
+  context.fillStyle = palette.wallShadow;
+  context.fillRect(359, 207, 242, 188);
+  context.fillStyle = palette.wall;
+  context.fillRect(368, 216, 224, 170);
+  context.strokeStyle = palette.metal;
+  context.lineWidth = 5;
+  context.strokeRect(377, 225, 206, 152);
+
+  const engineGlow = context.createRadialGradient(coreX, coreY, 8, coreX, coreY, 112);
+  engineGlow.addColorStop(0, palette.glow);
+  engineGlow.addColorStop(1, 'rgba(28, 47, 48, 0)');
+  context.fillStyle = engineGlow;
+  context.beginPath();
+  context.arc(coreX, coreY, 112, 0, Math.PI * 2);
+  context.fill();
+
+  context.strokeStyle = palette.metal;
+  context.lineWidth = 16;
+  context.beginPath();
+  context.arc(coreX, coreY, 74, 0, Math.PI * 2);
+  context.stroke();
+  context.strokeStyle = palette.accent;
+  context.lineWidth = 5;
+  context.beginPath();
+  context.arc(coreX, coreY, 62, 0, Math.PI * 2);
+  context.stroke();
+  context.strokeStyle = palette.accentLight;
+  context.lineWidth = 3;
+  context.beginPath();
+  context.arc(coreX, coreY, 48, 0, Math.PI * 2);
+  context.stroke();
+
+  context.fillStyle = palette.wallShadow;
+  context.beginPath();
+  context.arc(coreX, coreY, 34, 0, Math.PI * 2);
+  context.fill();
+  context.fillStyle = palette.metalLight;
+  context.beginPath();
+  context.arc(coreX, coreY, 23, 0, Math.PI * 2);
+  context.fill();
+  context.fillStyle = palette.accent;
+  context.beginPath();
+  context.arc(coreX, coreY, 9, 0, Math.PI * 2);
+  context.fill();
+
+  context.fillStyle = palette.wallShadow;
+  context.fillRect(271, 275, 62, 73);
+  context.fillRect(627, 275, 62, 73);
+  context.fillStyle = palette.metal;
+  context.fillRect(277, 281, 50, 61);
+  context.fillRect(633, 281, 50, 61);
+  context.fillStyle = palette.accent;
+  context.fillRect(284, 292, 36, 5);
+  context.fillRect(640, 292, 36, 5);
+  context.fillStyle = palette.accentLight;
+  for (const lightY of [307, 319, 331]) {
+    context.fillRect(286, lightY, 8, 4);
+    context.fillRect(666, lightY, 8, 4);
+  }
+
+  context.strokeStyle = palette.metalLight;
+  context.lineWidth = 5;
+  context.beginPath();
+  context.moveTo(404, 216);
+  context.lineTo(404, 198);
+  context.lineTo(556, 198);
+  context.lineTo(556, 216);
+  context.moveTo(394, 370);
+  context.lineTo(394, 390);
+  context.lineTo(566, 390);
+  context.lineTo(566, 370);
+  context.stroke();
+
+  context.fillStyle = palette.metalLight;
+  context.font = 'bold 9px monospace';
+  context.textAlign = 'center';
+  context.fillText('PHASE ENGINE / CORE 02', coreX, 238);
+  context.restore();
+}
+
 function drawGear(x, y, radius, palette) {
   context.save();
   context.translate(x, y);
@@ -1072,14 +1251,16 @@ function drawGear(x, y, radius, palette) {
 }
 
 function drawDimensionObjects(palette, activeDimension) {
+  const leftDeviceX = currentLevelIndex === 0 ? 520 : 176;
+  const rightDeviceX = currentLevelIndex === 0 ? 916 : 784;
   if (activeDimension === 'orange') {
-    drawAmberLantern(520, 126, palette);
-    drawSteamValve(916, 132, palette);
+    drawAmberLantern(leftDeviceX, 126, palette);
+    drawSteamValve(rightDeviceX, 132, palette);
     return;
   }
 
-  drawResonanceCrystal(520, 126, palette);
-  drawPhaseCoil(916, 132, palette);
+  drawResonanceCrystal(leftDeviceX, 126, palette);
+  drawPhaseCoil(rightDeviceX, 132, palette);
 }
 
 function drawCollectibles(palette, activeDimension) {

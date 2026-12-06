@@ -456,7 +456,7 @@ body {
   pointer-events: none;
 }
 
-.frame-stamp span {
+.frame-stamp .stamp-divider {
   padding: 0 4px;
   color: #ca6939;
 }
