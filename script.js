@@ -5,6 +5,8 @@ const dimensionName = document.querySelector('#dimension-name');
 const levelNumber = document.querySelector('#level-number');
 const objectiveTitle = document.querySelector('#objective-title');
 const objectiveDescription = document.querySelector('#objective-description');
+const hintText = document.querySelector('#hint-text');
+const hintButton = document.querySelector('#hint-button');
 const partsCount = document.querySelector('#parts-count');
 const assemblyCount = document.querySelector('#assembly-count');
 const gameMessage = document.querySelector('#game-message');
@@ -73,10 +75,10 @@ const platforms = [
 ];
 
 const parts = [
-  { id: 'copper-valve', name: 'Copper valve', dimension: 'orange', platform: platforms[1], offsetX: 38, width: 18, height: 20, x: 0, y: 0, collected: false },
-  { id: 'brass-gear', name: 'Brass gear', dimension: 'orange', platform: platforms[3], offsetX: 112, width: 18, height: 20, x: 0, y: 0, collected: false },
-  { id: 'resonance-crystal', name: 'Resonance crystal', dimension: 'blue', platform: platforms[2], offsetX: 42, width: 18, height: 20, x: 0, y: 0, collected: false },
-  { id: 'phase-coil', name: 'Phase coil', dimension: 'blue', platform: platforms[4], offsetX: 52, width: 18, height: 20, x: 0, y: 0, collected: false },
+  { id: 'copper-valve', name: 'Copper valve', dimension: 'orange', hint: 'ride the drifting wooden platform across the left-to-middle part of the workshop', platform: platforms[1], offsetX: 38, width: 18, height: 20, x: 0, y: 0, collected: false },
+  { id: 'brass-gear', name: 'Brass gear', dimension: 'orange', hint: 'jump onto the wooden platform on the right side', platform: platforms[3], offsetX: 112, width: 18, height: 20, x: 0, y: 0, collected: false },
+  { id: 'resonance-crystal', name: 'Resonance crystal', dimension: 'blue', hint: 'ride the drifting metal platform near the middle of the workshop', platform: platforms[2], offsetX: 42, width: 18, height: 20, x: 0, y: 0, collected: false },
+  { id: 'phase-coil', name: 'Phase coil', dimension: 'blue', hint: 'jump onto the metal platform in the upper-right area', platform: platforms[4], offsetX: 52, width: 18, height: 20, x: 0, y: 0, collected: false },
 ];
 
 const levels = [
@@ -242,6 +244,7 @@ restartButton.addEventListener('click', restartGame);
 restartLevelButton.addEventListener('click', restartGame);
 levelActionButton.addEventListener('click', startNextLevel);
 soundToggle.addEventListener('click', toggleSound);
+hintButton.addEventListener('click', showPuzzleHint);
 
 function toggleSound() {
   soundEnabled = !soundEnabled;
@@ -437,6 +440,37 @@ function showGameMessage(message, kind = 'info', duration = 2.4) {
   messageTimeRemaining = duration;
 }
 
+function showPuzzleHint() {
+  if (levelComplete) return;
+
+  const level = levels[currentLevelIndex];
+  const missingParts = level.partIds
+    .map((partId) => parts.find((part) => part.id === partId))
+    .filter((part) => part && !part.collected);
+
+  if (missingParts.length === 0) {
+    if (assembledParts < requiredParts && isPlayerAtAssemblyArea()) {
+      hintText.textContent = `You are at the assembly bench. Press F to assemble a part (${assembledParts}/${requiredParts} assembled).`;
+    } else if (assembledParts < requiredParts) {
+      hintText.textContent = `All parts are collected. Head to the assembly bench on the far right and press F to assemble them (${assembledParts}/${requiredParts} assembled).`;
+    } else {
+      hintText.textContent = 'All parts are assembled. The workshop is restored!';
+    }
+    return;
+  }
+
+  const nextPart = missingParts.find((part) => part.dimension === dimension);
+  if (!nextPart) {
+    const nextDimensionPart = missingParts[0];
+    const targetDimension = nextDimensionPart.dimension[0].toUpperCase() + nextDimensionPart.dimension.slice(1);
+    hintText.textContent = `${nextDimensionPart.name} is in the ${targetDimension} dimension: ${nextDimensionPart.hint}. Press E to switch; only platforms in your current dimension are solid.`;
+    return;
+  }
+
+  const partDimension = nextPart.dimension[0].toUpperCase() + nextPart.dimension.slice(1);
+  hintText.textContent = `${nextPart.name} is in the ${partDimension} dimension: ${nextPart.hint}. Move and jump into its glowing marker to collect it.`;
+}
+
 function updatePartsHud() {
   partsCount.textContent = `${collectedParts} / ${requiredParts}`;
   assemblyCount.textContent = `ASSEMBLED ${assembledParts} / ${requiredParts}`;
@@ -556,6 +590,7 @@ function completeLevel() {
   keys.clear();
   messageTimeRemaining = 0;
   gameMessage.hidden = true;
+  hintButton.disabled = true;
   completionKicker.textContent = levels[currentLevelIndex].completionKicker;
   completionTitle.textContent = `LEVEL ${currentLevelIndex + 1} COMPLETE`;
   completionDescription.textContent = currentLevelIndex === levels.length - 1
@@ -588,6 +623,8 @@ function restartGame() {
   messageTimeRemaining = 0;
   collectionEffects.length = 0;
   gameMessage.hidden = true;
+  hintButton.disabled = false;
+  hintText.textContent = 'Get an optional clue about your next missing part or the assembly bench.';
   completionOverlay.hidden = true;
 
   for (const platform of platforms) {

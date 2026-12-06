@@ -18,6 +18,10 @@ No build step or package installation is required. Open `index.html` in a modern
 | Restart button | Start a new run after completing the workshop |
 | `R` | Restart the current level |
 
+## Puzzle hints
+
+Select **Get a Hint** at any time for a clue about the next missing part, which dimension to switch to, or how to assemble collected parts. Hints appear above the game and do not pause or cover gameplay. Press `E` to switch between Orange and Blue; only platforms in the active dimension are solid.
+
 ## Objective
 
 **Level 1 – Restore the Skydock:** Collect all four glowing parts. Orange and Blue each contain two parts, and their platforms are only solid in the matching dimension. The drifting platforms carry the player while standing on them, slow down and pause at the ends of their tracks, then glide back. At the far end, they line up with neighboring platforms to make the route easier to cross. Return to the shared assembly bench on the right side of the workshop and press `F` once for each collected part.
