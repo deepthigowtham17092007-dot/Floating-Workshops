@@ -20,6 +20,10 @@
 				<span class="readout-label">CURRENT DIMENSION</span>
 				<strong id="dimension-name">ORANGE</strong>
 			</div>
+			<div class="level-readout">
+				<span class="readout-label">CURRENT LEVEL</span>
+				<strong id="level-number">LEVEL 1</strong>
+			</div>
 			<div class="parts-readout" aria-live="polite">
 				<span class="readout-label">PARTS COLLECTED</span>
 				<strong id="parts-count">0 / 4</strong>
@@ -30,13 +34,13 @@
 		<section class="objective-bar" aria-label="Current game objective">
 			<div class="objective-copy">
 				<span class="readout-label">WORKSHOP OBJECTIVE</span>
-				<strong>RESTORE THE SKYDOCK</strong>
-				<p>Move with A/D or ←/→; jump with Space, W, or ↑. Collect four parts across both dimensions, then assemble them at the bench.</p>
+				<strong id="objective-title">RESTORE THE SKYDOCK</strong>
+				<p id="objective-description">Move with A/D or ←/→; jump with Space, W, or ↑. Collect four parts across both dimensions, then assemble them at the bench.</p>
 			</div>
 			<div class="objective-progress">
-				<label for="puzzle-progress">ASSEMBLY PROGRESS</label>
+				<label for="puzzle-progress">OBJECTIVE PROGRESS</label>
 				<div class="progress-row">
-					<progress id="puzzle-progress" max="4" value="0">0 of 4 parts assembled</progress>
+					<progress id="puzzle-progress" max="8" value="0">0 of 8 objective steps complete</progress>
 					<strong id="progress-label">0 / 4</strong>
 				</div>
 			</div>
@@ -49,10 +53,13 @@
 			<div class="game-message" id="game-message" role="status" aria-live="polite" hidden></div>
 			<div class="completion-overlay" id="completion-overlay" role="dialog" aria-modal="true" aria-labelledby="completion-title" hidden>
 				<div class="completion-panel">
-					<span class="readout-label">SKYDOCK RESTORED</span>
-					<h1 id="completion-title">WORKSHOP COMPLETE</h1>
-					<p>Every part is assembled. The floating workshop is back online.</p>
-					<button id="restart-button" type="button">RESTART WORKSHOP</button>
+					<span class="readout-label" id="completion-kicker">SKYDOCK RESTORED</span>
+					<h1 id="completion-title">LEVEL 1 COMPLETE</h1>
+					<p id="completion-description">Every part is assembled. The floating workshop is back online.</p>
+					<div class="completion-actions">
+						<button id="level-action-button" type="button" hidden>START LEVEL 2</button>
+						<button id="restart-button" type="button">RESTART LEVEL 1</button>
+					</div>
 				</div>
 			</div>
 			<div class="frame-stamp" aria-hidden="true">FIELD TEST 01 <span>•</span> SKYDOCK</div>
@@ -63,6 +70,7 @@
 			<div class="control-hint"><kbd>SPACE</kbd><kbd>W</kbd><kbd>↑</kbd><span>JUMP</span></div>
 			<div class="control-hint"><kbd>E</kbd><span>SWITCH DIMENSION</span></div>
 			<div class="control-hint"><kbd>F</kbd><span>ASSEMBLE AT BENCH</span></div>
+			<button class="restart-level-button" id="restart-level-button" type="button" title="Restart the current level">RESTART LEVEL</button>
 			<button class="sound-toggle" id="sound-toggle" type="button" aria-label="Toggle sound effects" aria-pressed="true" title="Turn sound effects off">SOUND ON</button>
 			<div class="build-note"><span class="status-light" aria-hidden="true"></span> WORKSHOP ONLINE</div>
 		</footer>

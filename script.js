@@ -2,13 +2,21 @@ const canvas = document.querySelector('#game');
 let context = canvas.getContext('2d');
 const dimensionReadout = document.querySelector('#dimension-readout');
 const dimensionName = document.querySelector('#dimension-name');
+const levelNumber = document.querySelector('#level-number');
+const objectiveTitle = document.querySelector('#objective-title');
+const objectiveDescription = document.querySelector('#objective-description');
 const partsCount = document.querySelector('#parts-count');
 const assemblyCount = document.querySelector('#assembly-count');
 const gameMessage = document.querySelector('#game-message');
 const puzzleProgress = document.querySelector('#puzzle-progress');
 const progressLabel = document.querySelector('#progress-label');
 const completionOverlay = document.querySelector('#completion-overlay');
+const completionKicker = document.querySelector('#completion-kicker');
+const completionTitle = document.querySelector('#completion-title');
+const completionDescription = document.querySelector('#completion-description');
+const levelActionButton = document.querySelector('#level-action-button');
 const restartButton = document.querySelector('#restart-button');
+const restartLevelButton = document.querySelector('#restart-level-button');
 const soundToggle = document.querySelector('#sound-toggle');
 
 const width = canvas.width;
@@ -64,13 +72,34 @@ const platforms = [
 ];
 
 const parts = [
-  { name: 'Copper valve', dimension: 'orange', platform: platforms[1], offsetX: 38, width: 18, height: 20, x: 0, y: 0, collected: false },
-  { name: 'Brass gear', dimension: 'orange', platform: platforms[3], offsetX: 112, width: 18, height: 20, x: 0, y: 0, collected: false },
-  { name: 'Resonance crystal', dimension: 'blue', platform: platforms[2], offsetX: 42, width: 18, height: 20, x: 0, y: 0, collected: false },
-  { name: 'Phase coil', dimension: 'blue', platform: platforms[4], offsetX: 52, width: 18, height: 20, x: 0, y: 0, collected: false },
+  { id: 'copper-valve', name: 'Copper valve', dimension: 'orange', platform: platforms[1], offsetX: 38, width: 18, height: 20, x: 0, y: 0, collected: false },
+  { id: 'brass-gear', name: 'Brass gear', dimension: 'orange', platform: platforms[3], offsetX: 112, width: 18, height: 20, x: 0, y: 0, collected: false },
+  { id: 'resonance-crystal', name: 'Resonance crystal', dimension: 'blue', platform: platforms[2], offsetX: 42, width: 18, height: 20, x: 0, y: 0, collected: false },
+  { id: 'phase-coil', name: 'Phase coil', dimension: 'blue', platform: platforms[4], offsetX: 52, width: 18, height: 20, x: 0, y: 0, collected: false },
 ];
 
-const requiredParts = parts.length;
+const levels = [
+  {
+    title: 'RESTORE THE SKYDOCK',
+    description: 'Move with A/D or ←/→; jump with Space, W, or ↑. Collect all four parts across both dimensions, then assemble them at the bench.',
+    partIds: ['copper-valve', 'brass-gear', 'resonance-crystal', 'phase-coil'],
+    collectionHint: 'across both dimensions',
+    completionKicker: 'SKYDOCK RESTORED',
+    completionDescription: 'All four parts are assembled. The Sky dock is restored, and Level 2 is unlocked.',
+  },
+  {
+    title: 'REPAIR THE BLUE PHASE ENGINE',
+    description: 'Switch to Blue with E. Collect the Resonance crystal and Phase coil, then assemble both at the bench.',
+    partIds: ['resonance-crystal', 'phase-coil'],
+    collectionHint: 'in the Blue dimension',
+    completionKicker: 'PHASE ENGINE ONLINE',
+    completionDescription: 'Both Blue components are assembled. The phase engine is online and the workshop network is restored.',
+  },
+];
+
+let currentLevelIndex = 0;
+let unlockedLevelIndex = 0;
+let requiredParts = levels[0].partIds.length;
 const assemblyArea = { x: 820, y: 400, width: 140, height: 72 };
 let collectedParts = 0;
 let assembledParts = 0;
@@ -172,8 +201,12 @@ function handleKeyDown(event) {
 
   if (event.repeat) return;
 
+  if (key === 'r') {
+    restartGame();
+    return;
+  }
+
   if (levelComplete) {
-    if (key === 'r') restartGame();
     return;
   }
 
@@ -201,6 +234,8 @@ window.addEventListener('keydown', handleKeyDown);
 window.addEventListener('keyup', handleKeyUp);
 window.addEventListener('blur', () => keys.clear());
 restartButton.addEventListener('click', restartGame);
+restartLevelButton.addEventListener('click', restartGame);
+levelActionButton.addEventListener('click', startNextLevel);
 soundToggle.addEventListener('click', toggleSound);
 
 function toggleSound() {
@@ -379,9 +414,16 @@ function showGameMessage(message, kind = 'info', duration = 2.4) {
 function updatePartsHud() {
   partsCount.textContent = `${collectedParts} / ${requiredParts}`;
   assemblyCount.textContent = `ASSEMBLED ${assembledParts} / ${requiredParts}`;
-  puzzleProgress.value = assembledParts;
-  puzzleProgress.setAttribute('aria-valuetext', `${assembledParts} of ${requiredParts} parts assembled`);
-  progressLabel.textContent = `${assembledParts} / ${requiredParts}`;
+  const completedSteps = collectedParts + assembledParts;
+  const totalSteps = requiredParts * 2;
+  puzzleProgress.max = totalSteps;
+  puzzleProgress.value = completedSteps;
+  puzzleProgress.setAttribute(
+    'aria-valuetext',
+    `${collectedParts} of ${requiredParts} parts collected and ${assembledParts} of ${requiredParts} parts assembled`,
+  );
+  puzzleProgress.textContent = `${completedSteps} of ${totalSteps} objective steps complete`;
+  progressLabel.textContent = `${completedSteps} / ${totalSteps}`;
 }
 
 function updateCollectibles() {
@@ -389,7 +431,7 @@ function updateCollectibles() {
     part.x = part.platform.x + part.offsetX;
     part.y = part.platform.y - part.height + 2;
 
-    if (part.collected || part.dimension !== dimension) continue;
+    if (!levels[currentLevelIndex].partIds.includes(part.id) || part.collected || part.dimension !== dimension) continue;
 
     const touching =
       player.x < part.x + part.width &&
@@ -416,7 +458,11 @@ function updateCollectibles() {
         showGameMessage(`All ${requiredParts} parts collected! Return to the assembly bench and press F to assemble them.`, 'collected', 4);
       } else {
         const remainingParts = requiredParts - collectedParts;
-        showGameMessage(`Collected ${part.name} (${collectedParts}/${requiredParts}). Find ${remainingParts} more part${remainingParts === 1 ? '' : 's'} across both dimensions.`, 'collected', 3.2);
+        showGameMessage(
+          `Collected ${part.name} (${collectedParts}/${requiredParts}). Find ${remainingParts} more part${remainingParts === 1 ? '' : 's'} ${levels[currentLevelIndex].collectionHint}.`,
+          'collected',
+          3.2,
+        );
       }
     }
   }
@@ -453,7 +499,7 @@ function processAssemblyRequest() {
   }
 
   if (assembledParts >= requiredParts) {
-    showGameMessage('All parts are assembled. The workshop is restored!', 'complete', 4);
+    showGameMessage('All parts for this level are assembled!', 'complete', 4);
     return;
   }
 
@@ -479,12 +525,32 @@ function processAssemblyRequest() {
 
 function completeLevel() {
   levelComplete = true;
+  unlockedLevelIndex = Math.max(unlockedLevelIndex, Math.min(currentLevelIndex + 1, levels.length - 1));
   playSound('complete');
   keys.clear();
   messageTimeRemaining = 0;
   gameMessage.hidden = true;
+  completionKicker.textContent = levels[currentLevelIndex].completionKicker;
+  completionTitle.textContent = `LEVEL ${currentLevelIndex + 1} COMPLETE`;
+  completionDescription.textContent = currentLevelIndex === levels.length - 1
+    ? `${levels[currentLevelIndex].completionDescription} All levels complete!`
+    : levels[currentLevelIndex].completionDescription;
+  levelActionButton.hidden = currentLevelIndex >= unlockedLevelIndex;
+  levelActionButton.textContent = `START LEVEL ${currentLevelIndex + 2}`;
+  restartButton.textContent = `RESTART LEVEL ${currentLevelIndex + 1}`;
   completionOverlay.hidden = false;
-  restartButton.focus();
+  (levelActionButton.hidden ? restartButton : levelActionButton).focus();
+}
+
+function startNextLevel() {
+  const nextLevelIndex = currentLevelIndex + 1;
+  if (nextLevelIndex >= levels.length || nextLevelIndex > unlockedLevelIndex) return;
+
+  currentLevelIndex = nextLevelIndex;
+  requiredParts = levels[currentLevelIndex].partIds.length;
+  restartGame();
+  showGameMessage(`Level ${currentLevelIndex + 1} started. ${levels[currentLevelIndex].title}.`, 'info', 3);
+  restartLevelButton.focus();
 }
 
 function restartGame() {
@@ -527,6 +593,10 @@ function restartGame() {
   dimensionTransition = null;
   dimensionReadout.dataset.dimension = dimension;
   dimensionName.textContent = dimension.toUpperCase();
+  levelNumber.textContent = `LEVEL ${currentLevelIndex + 1}`;
+  objectiveTitle.textContent = levels[currentLevelIndex].title;
+  objectiveDescription.textContent = levels[currentLevelIndex].description;
+  restartLevelButton.textContent = `RESTART LEVEL ${currentLevelIndex + 1}`;
   updatePartsHud();
 }
 
@@ -934,7 +1004,7 @@ function drawDimensionObjects(palette, activeDimension) {
 
 function drawCollectibles(palette, activeDimension) {
   for (const part of parts) {
-    if (part.collected || part.dimension !== activeDimension) continue;
+    if (!levels[currentLevelIndex].partIds.includes(part.id) || part.collected || part.dimension !== activeDimension) continue;
 
     const centerX = part.x + part.width / 2;
     const centerY = part.y + part.height / 2;
