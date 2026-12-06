@@ -44,6 +44,7 @@ const jumpSpeed = 650;
 const maximumFallSpeed = 900;
 const jumpBufferDuration = 0.12;
 const coyoteTimeDuration = 0.12;
+const landingAnimationDuration = 0.28;
 const keys = new Set();
 const platforms = [
   { x: 0, y: 472, width, height: 68, kind: 'floor', dimension: null },
@@ -122,6 +123,10 @@ const player = {
   jumpBuffer: 0,
   coyoteTime: 0,
   groundedPlatform: null,
+  walkPhase: 0,
+  walkAmount: 0,
+  landingImpact: 0,
+  landingTimer: landingAnimationDuration,
 };
 
 let dimension = 'orange';
@@ -324,6 +329,12 @@ function updatePlatforms(delta) {
 function update(delta) {
   if (levelComplete) return;
 
+  const wasGrounded = player.grounded;
+  player.landingTimer = Math.min(landingAnimationDuration, player.landingTimer + delta);
+  if (player.landingTimer >= landingAnimationDuration) {
+    player.landingImpact = 0;
+  }
+
   updateGameMessage(delta);
   updateCollectionEffects(delta);
 
@@ -382,6 +393,10 @@ function update(delta) {
       const overlapsX = overlapsPlatformHorizontally(previousPlayerX, player.x, platform);
       const crossedTop = previousBottom <= platform.y && nextBottom >= platform.y;
       if (dimensionMatches && overlapsX && crossedTop) {
+        if (!wasGrounded && player.velocityY > 90) {
+          player.landingImpact = Math.min(1, Math.max(0.25, player.velocityY / maximumFallSpeed));
+          player.landingTimer = 0;
+        }
         player.y = platform.y - player.height;
         player.velocityY = 0;
         player.grounded = true;
@@ -393,6 +408,13 @@ function update(delta) {
 
   updateCollectibles();
   processAssemblyRequest();
+
+  const isWalking = player.grounded && Math.abs(player.velocityX) > 15;
+  player.walkAmount = approach(player.walkAmount, isWalking ? 1 : 0, delta * 8);
+  if (isWalking) {
+    const speedRatio = Math.min(1, Math.abs(player.velocityX) / moveSpeed);
+    player.walkPhase = (player.walkPhase + delta * (9 + speedRatio * 7)) % (Math.PI * 2);
+  }
 }
 
 function updateGameMessage(delta) {
@@ -588,6 +610,10 @@ function restartGame() {
   player.facing = 1;
   player.jumpBuffer = 0;
   player.coyoteTime = 0;
+  player.walkPhase = 0;
+  player.walkAmount = 0;
+  player.landingImpact = 0;
+  player.landingTimer = landingAnimationDuration;
 
   dimension = 'orange';
   dimensionTransition = null;
@@ -1299,42 +1325,89 @@ function drawPlatforms(palette, activeDimension) {
 }
 
 function drawPlayer(palette, time) {
-  const isWalking = player.grounded && Math.abs(player.velocityX) > 15;
-  const stride = isWalking ? Math.sin(time / 65) * 3 : 0;
-  const armSwing = isWalking ? Math.sin(time / 65 + Math.PI) * 2 : 0;
-  const bob = isWalking ? Math.abs(Math.sin(time / 65)) * 2 : 0;
+  const walkAmount = player.grounded ? player.walkAmount : 0;
+  const walkWave = Math.sin(player.walkPhase);
+  const riseAmount = player.grounded ? 0 : Math.max(0, Math.min(1, -player.velocityY / jumpSpeed));
+  const fallAmount = player.grounded ? 0 : Math.max(0, Math.min(1, player.velocityY / maximumFallSpeed));
+  const landingProgress = Math.min(player.landingTimer / landingAnimationDuration, 1);
+  const landingSquash = player.landingImpact * Math.sin(landingProgress * Math.PI);
+  const walkBob = Math.abs(Math.sin(player.walkPhase * 2)) * 1.6 * walkAmount;
+  const idleBob = Math.sin(time / 460) * 0.55 * (player.grounded ? 1 - walkAmount : 0);
   const x = Math.round(player.x);
-  const y = Math.round(player.y + bob);
+  const y = Math.round(player.y + walkBob + idleBob - riseAmount * 1.5 + fallAmount);
   const centerX = x + player.width / 2;
+  const airborne = player.grounded ? 0 : 1;
+  const shadowScale = 1 - airborne * (0.16 + riseAmount * 0.08 + fallAmount * 0.12);
 
+  context.save();
   context.fillStyle = 'rgba(39, 48, 43, 0.22)';
+  context.globalAlpha = 1 - airborne * 0.28;
   context.beginPath();
-  context.ellipse(centerX, player.y + player.height + 3, 18, 5, 0, 0, Math.PI * 2);
+  context.ellipse(
+    centerX,
+    player.y + player.height + 3,
+    18 * shadowScale,
+    5 * shadowScale,
+    0,
+    0,
+    Math.PI * 2,
+  );
   context.fill();
+  context.restore();
+
+  if (player.landingImpact > 0) {
+    context.save();
+    context.globalAlpha = player.landingImpact * (1 - landingProgress) * 0.42;
+    context.strokeStyle = palette.accentLight;
+    context.lineWidth = 1.5;
+    context.beginPath();
+    context.ellipse(centerX, player.y + player.height + 2, 12 + landingProgress * 18, 2 + landingProgress * 2, 0, 0, Math.PI * 2);
+    context.stroke();
+    context.restore();
+  }
+
+  const horizontalSquash = 1 + landingSquash * 0.1 - riseAmount * 0.025;
+  const verticalStretch = 1 - landingSquash * 0.14 + riseAmount * 0.07 + fallAmount * 0.025;
+  context.save();
+  context.translate(centerX, y + player.height);
+  context.scale(horizontalSquash, verticalStretch);
+  context.translate(-centerX, -(y + player.height));
+
+  const leftSwing = Math.round(walkWave * 4 * walkAmount);
+  const rightSwing = -leftSwing;
+  const leftLift = Math.round(Math.max(0, walkWave) * 3 * walkAmount);
+  const rightLift = Math.round(Math.max(0, -walkWave) * 3 * walkAmount);
+  const tuckedLegs = Math.round(riseAmount * 4);
+  const extendedLegs = Math.round(fallAmount * 2);
+  const torsoLean = Math.round(Math.sign(player.velocityX) * (walkAmount * 1.5 + airborne * 0.8));
+  const armSwing = Math.round(Math.sin(player.walkPhase + Math.PI) * 3.5 * walkAmount);
+  const armLift = Math.round(riseAmount * 8 - fallAmount);
+  const armSpread = Math.round((riseAmount + fallAmount) * 1.5);
 
   context.fillStyle = '#344341';
-  context.fillRect(x + 5, y + 36 + stride, 8, 13);
-  context.fillRect(x + 18, y + 36 - stride, 8, 13);
+  context.fillRect(x + 5 + leftSwing, y + 36 - tuckedLegs + extendedLegs - leftLift, 8, 13);
+  context.fillRect(x + 18 + rightSwing, y + 36 - tuckedLegs + extendedLegs - rightLift, 8, 13);
   context.fillStyle = '#283b3c';
-  context.fillRect(x + 3, y + 46 + stride, 11, 4);
-  context.fillRect(x + 17, y + 46 - stride, 11, 4);
+  context.fillRect(x + 3 + leftSwing, y + 46 - tuckedLegs + extendedLegs - leftLift, 11, 4);
+  context.fillRect(x + 17 + rightSwing, y + 46 - tuckedLegs + extendedLegs - rightLift, 11, 4);
 
   context.fillStyle = palette.player;
-  context.fillRect(x + 3, y + 16, 24, 23);
+  context.fillRect(x + 3 + torsoLean, y + 16, 24, 23);
   context.fillStyle = '#d6a86e';
-  context.fillRect(x - 1, y + 21 + armSwing, 5, 12);
-  context.fillRect(x + 26, y + 21 - armSwing, 5, 12);
+  context.fillRect(x - 1 - armSpread + armSwing, y + 21 - armLift + armSwing, 5, 12);
+  context.fillRect(x + 26 + armSpread - armSwing, y + 21 - armLift - armSwing, 5, 12);
   context.fillStyle = '#f0d7aa';
-  context.fillRect(x + 4, y + 21, 22, 3);
+  context.fillRect(x + 4 + torsoLean, y + 21, 22, 3);
   context.fillStyle = '#384b49';
-  context.fillRect(x + (player.facing > 0 ? 9 : 18), y + 28, 5, 4);
+  context.fillRect(x + torsoLean + (player.facing > 0 ? 9 : 18), y + 28, 5, 4);
   context.fillStyle = '#d6a86e';
-  context.fillRect(x + 5, y + 2, 20, 16);
+  context.fillRect(x + 5 + torsoLean, y + 2, 20, 16);
   context.fillStyle = '#42524c';
-  context.fillRect(x + 3, y, 24, 6);
-  context.fillRect(x + 1, y + 5, 7, 4);
+  context.fillRect(x + 3 + torsoLean, y, 24, 6);
+  context.fillRect(x + 1 + torsoLean, y + 5, 7, 4);
   context.fillStyle = '#f1ead3';
-  context.fillRect(x + (player.facing > 0 ? 17 : 9), y + 8, 4, 4);
+  context.fillRect(x + torsoLean + (player.facing > 0 ? 17 : 9), y + 8, 4, 4);
+  context.restore();
 }
 
 function drawCollectionEffects(activeDimension) {
