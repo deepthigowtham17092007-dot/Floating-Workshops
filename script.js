@@ -160,6 +160,8 @@ function setDimension(nextDimension) {
   dimensionReadout.dataset.dimension = dimension;
   dimensionName.textContent = dimension.toUpperCase();
   playSound('dimension');
+  const dimensionLabel = dimension[0].toUpperCase() + dimension.slice(1);
+  showGameMessage(`Switched to ${dimensionLabel} dimension. ${dimensionLabel} platforms are now solid.`, 'dimension');
 }
 
 function handleKeyDown(event) {
@@ -406,8 +408,16 @@ function updateCollectibles() {
         duration: 0.55,
       });
       updatePartsHud();
+      partsCount.classList.remove('is-updated');
+      void partsCount.offsetWidth;
+      partsCount.classList.add('is-updated');
       playSound('collect');
-      showGameMessage(`PART COLLECTED: ${part.name}  ·  ${collectedParts}/${requiredParts}`, 'collected');
+      if (collectedParts === requiredParts) {
+        showGameMessage(`All ${requiredParts} parts collected! Return to the assembly bench and press F to assemble them.`, 'collected', 4);
+      } else {
+        const remainingParts = requiredParts - collectedParts;
+        showGameMessage(`Collected ${part.name} (${collectedParts}/${requiredParts}). Find ${remainingParts} more part${remainingParts === 1 ? '' : 's'} across both dimensions.`, 'collected', 3.2);
+      }
     }
   }
 }
@@ -438,17 +448,17 @@ function processAssemblyRequest() {
   assemblyRequested = false;
 
   if (!isPlayerAtAssemblyArea()) {
-    showGameMessage('MOVE TO THE ASSEMBLY BENCH FIRST', 'info', 1.8);
+    showGameMessage('The assembly bench is on the far right. Move there and press F to assemble a collected part.', 'info', 3);
     return;
   }
 
   if (assembledParts >= requiredParts) {
-    showGameMessage('ALL PARTS ASSEMBLED · WORKSHOP RESTORED', 'complete', 4);
+    showGameMessage('All parts are assembled. The workshop is restored!', 'complete', 4);
     return;
   }
 
   if (assembledParts >= collectedParts) {
-    showGameMessage('COLLECT A PART BEFORE ASSEMBLING', 'info', 1.8);
+    showGameMessage('No parts ready to assemble. Collect a part first, then return to the bench and press F.', 'info', 3);
     return;
   }
 
@@ -458,7 +468,12 @@ function processAssemblyRequest() {
   if (assembledParts === requiredParts) {
     completeLevel();
   } else {
-    showGameMessage(`PART ASSEMBLED  ·  ${assembledParts}/${requiredParts}`, 'assembled');
+    const remainingParts = requiredParts - assembledParts;
+    const partsToCollect = requiredParts - collectedParts;
+    const nextStep = partsToCollect > 0
+      ? `Collect ${partsToCollect} more part${partsToCollect === 1 ? '' : 's'}, then return here.`
+      : `${remainingParts} more to assemble and restore the Sky dock.`;
+    showGameMessage(`Part assembled (${assembledParts}/${requiredParts}). ${nextStep}`, 'assembled', 3);
   }
 }
 
@@ -1257,25 +1272,37 @@ function drawCollectionEffects(activeDimension) {
     if (effect.dimension !== activeDimension) continue;
 
     const progress = effect.age / effect.duration;
-    const radius = 8 + progress * 28;
+    const radius = 10 + progress * 42;
     context.save();
     context.globalAlpha = 1 - progress;
     context.strokeStyle = palettes[activeDimension].accentLight;
-    context.lineWidth = 3 - progress * 2;
+    context.lineWidth = 4 - progress * 3;
     context.shadowColor = palettes[activeDimension].accentLight;
-    context.shadowBlur = 12 * (1 - progress);
+    context.shadowBlur = 20 * (1 - progress);
+    context.fillStyle = palettes[activeDimension].accentLight;
+    context.beginPath();
+    context.arc(effect.x, effect.y, 13 * (1 - progress), 0, Math.PI * 2);
+    context.fill();
+    context.globalAlpha = 1 - progress;
     context.beginPath();
     context.arc(effect.x, effect.y, radius, 0, Math.PI * 2);
     context.stroke();
 
     context.shadowBlur = 0;
     context.fillStyle = palettes[activeDimension].accentLight;
-    for (let spark = 0; spark < 6; spark += 1) {
-      const angle = (spark / 6) * Math.PI * 2;
-      const sparkX = effect.x + Math.cos(angle) * radius;
-      const sparkY = effect.y + Math.sin(angle) * radius;
+    for (let spark = 0; spark < 8; spark += 1) {
+      const angle = (spark / 8) * Math.PI * 2;
+      const sparkRadius = radius * 0.62;
+      const sparkX = effect.x + Math.cos(angle) * sparkRadius;
+      const sparkY = effect.y + Math.sin(angle) * sparkRadius;
+      context.strokeStyle = palettes[activeDimension].accentLight;
+      context.lineWidth = 2;
       context.beginPath();
-      context.arc(sparkX, sparkY, 2 * (1 - progress), 0, Math.PI * 2);
+      context.moveTo(effect.x + Math.cos(angle) * radius * 0.34, effect.y + Math.sin(angle) * radius * 0.34);
+      context.lineTo(sparkX, sparkY);
+      context.stroke();
+      context.beginPath();
+      context.arc(sparkX, sparkY, 3 * (1 - progress), 0, Math.PI * 2);
       context.fill();
     }
     context.restore();

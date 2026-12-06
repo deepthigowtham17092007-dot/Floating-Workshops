@@ -142,10 +142,24 @@ body {
 }
 
 .parts-readout strong {
+  display: inline-block;
+  transform-origin: left center;
   color: #d7c58d;
   font-family: 'Barlow Condensed', Impact, sans-serif;
   font-size: 19px;
   line-height: 1;
+}
+
+.parts-readout strong.is-updated {
+  animation: parts-count-pop 420ms ease-out;
+}
+
+@keyframes parts-count-pop {
+  45% {
+    color: #fff3c9;
+    text-shadow: 0 0 12px rgba(255, 213, 122, 0.9);
+    transform: scale(1.2);
+  }
 }
 
 .parts-readout small {
@@ -178,8 +192,8 @@ body {
 .objective-copy p {
   margin: 0;
   color: var(--muted);
-  font-size: 9px;
-  line-height: 1.5;
+  font-size: 10px;
+  line-height: 1.55;
 }
 
 .objective-progress {
@@ -242,6 +256,10 @@ body {
   .dimension-readout strong {
     transition: none;
   }
+
+  .parts-readout strong.is-updated {
+    animation: none;
+  }
 }
 
 .game-frame {
@@ -281,6 +299,19 @@ body {
   border-color: #b6d59c;
   color: #e6f4ce;
   background: rgba(41, 70, 56, 0.94);
+}
+
+.game-message[data-kind="collected"],
+.game-message[data-kind="assembled"] {
+  border-color: #e6d29a;
+  color: #fff3c9;
+  background: rgba(68, 54, 35, 0.95);
+  box-shadow: 0 0 22px rgba(230, 210, 154, 0.32), 0 5px 16px rgba(0, 0, 0, 0.2);
+}
+
+.game-message[data-kind="dimension"] {
+  border-color: #a9c5c6;
+  color: #e5f4ed;
 }
 
 .completion-overlay {
@@ -506,6 +537,12 @@ kbd {
   }
 
   .control-hint {
+    font-size: 8px;
+  }
+
+  .control-hint kbd {
+    min-width: 19px;
+    padding: 0 3px;
     font-size: 8px;
   }
 

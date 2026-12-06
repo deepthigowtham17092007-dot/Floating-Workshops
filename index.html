@@ -31,7 +31,7 @@
 			<div class="objective-copy">
 				<span class="readout-label">WORKSHOP OBJECTIVE</span>
 				<strong>RESTORE THE SKYDOCK</strong>
-				<p>Collect four parts across both dimensions, then assemble them at the shared bench.</p>
+				<p>Move with A/D or ←/→; jump with Space, W, or ↑. Collect four parts across both dimensions, then assemble them at the bench.</p>
 			</div>
 			<div class="objective-progress">
 				<label for="puzzle-progress">ASSEMBLY PROGRESS</label>
@@ -43,7 +43,7 @@
 		</section>
 
 		<section class="game-frame" aria-label="Workshop platform game">
-			<canvas id="game" width="960" height="540" aria-label="A small mechanic stands in a floating workshop. Use the arrow keys or A and D to move, Space to jump, and E to change dimensions.">
+			<canvas id="game" width="960" height="540" aria-label="A small mechanic stands in a floating workshop. Move with A and D or the left and right arrow keys. Jump with Space, W, or the up arrow. Press E to switch dimensions and F at the assembly bench to assemble parts.">
 				Your browser does not support the canvas element.
 			</canvas>
 			<div class="game-message" id="game-message" role="status" aria-live="polite" hidden></div>
@@ -59,10 +59,10 @@
 		</section>
 
 		<footer class="game-footer">
-			<div class="control-hint"><kbd>A</kbd><kbd>D</kbd><span>MOVE</span></div>
-			<div class="control-hint"><kbd>SPACE</kbd><span>JUMP</span></div>
-			<div class="control-hint"><kbd>E</kbd><span>SHIFT DIMENSION</span></div>
-			<div class="control-hint"><kbd>F</kbd><span>ASSEMBLE</span></div>
+			<div class="control-hint"><kbd>A</kbd><kbd>D</kbd><span>/</span><kbd>←</kbd><kbd>→</kbd><span>MOVE</span></div>
+			<div class="control-hint"><kbd>SPACE</kbd><kbd>W</kbd><kbd>↑</kbd><span>JUMP</span></div>
+			<div class="control-hint"><kbd>E</kbd><span>SWITCH DIMENSION</span></div>
+			<div class="control-hint"><kbd>F</kbd><span>ASSEMBLE AT BENCH</span></div>
 			<button class="sound-toggle" id="sound-toggle" type="button" aria-label="Toggle sound effects" aria-pressed="true" title="Turn sound effects off">SOUND ON</button>
 			<div class="build-note"><span class="status-light" aria-hidden="true"></span> WORKSHOP ONLINE</div>
 		</footer>
