@@ -2,6 +2,8 @@
 
 A small 2D platform game set in a workshop suspended above the clouds. Explore two overlapping dimensions, complete two repair levels, and assemble workshop parts to restore the Sky dock and its phase engine.
 
+The game also includes optional puzzle hints, toggleable sound effects, and completion screens with part totals and replay options. The interface adapts to desktop and mobile screens.
+
 ## Run the game
 
 No build step or package installation is required. Open `index.html` in a modern browser. For local development, open the project folder in VS Code and use a static file server such as the Live Server extension.
@@ -35,3 +37,7 @@ Completing Level 1 unlocks **Level 2 – Repair the Blue Phase Engine**. Follow 
 - `index.html` contains the game page and HUD.
 - `style.css` contains the responsive layout and interface styling.
 - `script.js` contains the canvas rendering, controls, platform physics, dimensions, sound, collectibles, and game progression.
+
+## Verification
+
+No automated test runner is configured. Check JavaScript syntax with `node --check script.js`. Browser checks cover movement and jumping, dimension-specific platforms and moving lifts, hints, sound controls, part collection and assembly, both level transitions, restart and replay, and mobile layouts at 320px and 390px.
