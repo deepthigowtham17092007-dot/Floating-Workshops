@@ -493,11 +493,47 @@ body {
   transition: color 180ms ease, border-color 180ms ease, background-color 180ms ease;
 }
 
+.sound-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.sound-toggle::before {
+  width: 7px;
+  height: 7px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  background: #85d29c;
+  box-shadow: 0 0 8px rgba(133, 210, 156, 0.55);
+  content: "";
+}
+
 .sound-toggle:hover,
 .sound-toggle[aria-pressed="true"],
 .restart-level-button:hover {
   border-color: #9ebc9e;
   color: #cce5bd;
+}
+
+.sound-toggle[data-sound="on"] {
+  background: #20352f;
+}
+
+.sound-toggle[data-sound="muted"] {
+  border-color: #9c735c;
+  color: #f0c2aa;
+  background: #352a27;
+}
+
+.sound-toggle[data-sound="muted"]::before {
+  background: #f27b42;
+  box-shadow: 0 0 7px rgba(242, 123, 66, 0.45);
+}
+
+.sound-toggle[data-sound="muted"]:hover {
+  border-color: #d29a79;
+  color: #ffe0ce;
 }
 
 .sound-toggle:focus-visible,

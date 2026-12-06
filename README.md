@@ -14,7 +14,7 @@ No build step or package installation is required. Open `index.html` in a modern
 | `Space`, `W`, or Up Arrow | Jump |
 | `E` | Switch between Orange and Blue dimensions |
 | `F` | Assemble one collected part while standing at the assembly bench |
-| Sound button | Turn sound effects on or off |
+| Sound button | Mute or unmute sound effects; the setting stays the same across levels |
 | Restart button | Start a new run after completing the workshop |
 | `R` | Restart the current level |
 

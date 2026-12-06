@@ -111,6 +111,7 @@ let messageTimeRemaining = 0;
 let levelComplete = false;
 let soundEnabled = true;
 let audioContext = null;
+const activeOscillators = new Set();
 const collectionEffects = [];
 
 const player = {
@@ -245,12 +246,26 @@ restartLevelButton.addEventListener('click', restartGame);
 levelActionButton.addEventListener('click', startNextLevel);
 soundToggle.addEventListener('click', toggleSound);
 hintButton.addEventListener('click', showPuzzleHint);
+updateSoundControl();
 
 function toggleSound() {
   soundEnabled = !soundEnabled;
+  if (!soundEnabled) {
+    for (const oscillator of activeOscillators) {
+      oscillator.stop();
+    }
+    activeOscillators.clear();
+  }
+  updateSoundControl();
+}
+
+function updateSoundControl() {
   soundToggle.setAttribute('aria-pressed', String(soundEnabled));
-  soundToggle.textContent = soundEnabled ? 'SOUND ON' : 'SOUND OFF';
-  soundToggle.title = soundEnabled ? 'Turn sound effects off' : 'Turn sound effects on';
+  soundToggle.dataset.sound = soundEnabled ? 'on' : 'muted';
+  soundToggle.textContent = soundEnabled ? 'SOUND ON' : 'SOUND MUTED';
+  soundToggle.title = soundEnabled
+    ? 'Sound effects are on. Mute sound effects.'
+    : 'Sound effects are muted. Turn sound effects on.';
 }
 
 function playSound(type) {
@@ -294,8 +309,10 @@ function playSound(type) {
       volume.gain.exponentialRampToValueAtTime(0.0001, noteEnd);
       oscillator.connect(volume);
       volume.connect(audioContext.destination);
+      oscillator.onended = () => activeOscillators.delete(oscillator);
       oscillator.start(noteStart);
       oscillator.stop(noteEnd);
+      activeOscillators.add(oscillator);
     }
   } catch {
     audioContext = null;
