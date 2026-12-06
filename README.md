@@ -17,7 +17,7 @@ The game opens with a **How to Play** guide covering controls, dimensions, colle
 | `E` | Switch between Orange and Blue dimensions |
 | `F` | Assemble one collected part while standing at the assembly bench |
 | Sound button | Mute or unmute sound effects; the setting stays the same across levels |
-| Restart button | Start a new run after completing the workshop |
+| Replay button | Replay the completed level |
 | `R` | Restart the current level |
 
 ## Puzzle hints
@@ -28,7 +28,7 @@ Select **Get a Hint** at any time for a clue about the next missing part, which 
 
 **Level 1 – Restore the Skydock:** Collect all four glowing parts. Orange and Blue each contain two parts, and their platforms are only solid in the matching dimension. Follow the drifting Orange lift, Blue lift, and raised docks across the workshop; the lifts slow down and pause at the ends of their tracks, then glide back. Return to the shared assembly bench on the right side of the workshop and press `F` once for each collected part.
 
-Completing Level 1 unlocks **Level 2 – Repair the Blue Phase Engine**. Follow the alternating Orange and Blue platforms around the engine. Collect the Resonance crystal and Phase coil in the Blue dimension, then assemble both at the bench. The progress bar tracks collected parts and completed assemblies for the current level. Use the **Restart Level** button or press `R` to restart the current level; unlocked levels remain available.
+Completing Level 1 unlocks **Level 2 – Repair the Blue Phase Engine**. Follow the alternating Orange and Blue platforms around the engine. Collect the Resonance crystal and Phase coil in the Blue dimension, then assemble both at the bench. The completion screen shows your collected and assembled totals and lets you continue to the next level or replay the completed level. The progress bar tracks collected parts and completed assemblies for the current level. Use the **Restart Level** button or press `R` to restart the current level; unlocked levels remain available.
 
 ## Files
 

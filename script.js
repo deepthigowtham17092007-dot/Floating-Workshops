@@ -18,6 +18,8 @@ const completionOverlay = document.querySelector('#completion-overlay');
 const completionKicker = document.querySelector('#completion-kicker');
 const completionTitle = document.querySelector('#completion-title');
 const completionDescription = document.querySelector('#completion-description');
+const completionCollected = document.querySelector('#completion-collected');
+const completionAssembled = document.querySelector('#completion-assembled');
 const levelActionButton = document.querySelector('#level-action-button');
 const restartButton = document.querySelector('#restart-button');
 const restartLevelButton = document.querySelector('#restart-level-button');
@@ -647,12 +649,15 @@ function completeLevel() {
   hintButton.disabled = true;
   completionKicker.textContent = levels[currentLevelIndex].completionKicker;
   completionTitle.textContent = `LEVEL ${currentLevelIndex + 1} COMPLETE`;
+  completionCollected.textContent = `${collectedParts} / ${requiredParts}`;
+  completionAssembled.textContent = `${assembledParts} / ${requiredParts}`;
+  const congratulations = `Congratulations! ${levels[currentLevelIndex].completionDescription}`;
   completionDescription.textContent = currentLevelIndex === levels.length - 1
-    ? `${levels[currentLevelIndex].completionDescription} All levels complete!`
-    : levels[currentLevelIndex].completionDescription;
+    ? `${congratulations} All levels complete!`
+    : congratulations;
   levelActionButton.hidden = currentLevelIndex >= unlockedLevelIndex;
-  levelActionButton.textContent = `START LEVEL ${currentLevelIndex + 2}`;
-  restartButton.textContent = `RESTART LEVEL ${currentLevelIndex + 1}`;
+  levelActionButton.textContent = `CONTINUE TO LEVEL ${currentLevelIndex + 2}`;
+  restartButton.textContent = `REPLAY LEVEL ${currentLevelIndex + 1}`;
   completionOverlay.hidden = false;
   (levelActionButton.hidden ? restartButton : levelActionButton).focus();
 }

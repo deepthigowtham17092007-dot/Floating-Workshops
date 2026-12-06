@@ -418,6 +418,10 @@ body {
   .parts-readout strong.is-updated {
     animation: none;
   }
+
+  .completion-panel {
+    animation: none;
+  }
 }
 
 .game-frame {
@@ -492,24 +496,65 @@ body {
   padding: 22px;
   border: 1px solid #b6d59c;
   color: #edf0df;
-  background: #1c3030;
+  background: linear-gradient(145deg, #253b37, #182b2d 72%);
   text-align: center;
-  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.35);
+  box-shadow: 0 0 28px rgba(182, 213, 156, 0.16), 0 12px 40px rgba(0, 0, 0, 0.35);
+  animation: completion-panel-arrive 380ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes completion-panel-arrive {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.96);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
 }
 
 .completion-panel h1 {
   margin: 6px 0;
   color: #d7edb5;
   font-family: 'Barlow Condensed', Impact, sans-serif;
-  font-size: 30px;
+  font-size: 32px;
   line-height: 1;
 }
 
 .completion-panel p {
-  margin: 8px 0 18px;
+  margin: 8px 0 14px;
   color: #aebdb0;
   font-size: 10px;
   line-height: 1.6;
+}
+
+.completion-results {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.completion-result {
+  display: grid;
+  gap: 5px;
+  padding: 9px 6px;
+  border: 1px solid rgba(182, 213, 156, 0.28);
+  background: rgba(15, 29, 29, 0.52);
+}
+
+.completion-result span {
+  color: #aebdb0;
+  font-size: 8px;
+  letter-spacing: 0.05em;
+}
+
+.completion-result strong {
+  color: #e6d29a;
+  font-family: 'Barlow Condensed', Impact, sans-serif;
+  font-size: 22px;
+  line-height: 1;
 }
 
 .completion-panel button {
@@ -529,8 +574,24 @@ body {
   gap: 8px;
 }
 
+.completion-actions button {
+  flex: 1 1 145px;
+}
+
+#restart-button {
+  border-color: #70837a;
+  color: #dce5dc;
+  background: #233437;
+}
+
 .completion-panel button:hover {
   background: #d8e9c2;
+}
+
+#restart-button:hover {
+  border-color: #b6d59c;
+  color: #e6f4ce;
+  background: #2b403d;
 }
 
 .completion-panel button:focus-visible {
@@ -808,6 +869,7 @@ kbd {
   .completion-overlay {
     overflow-y: auto;
     padding: 2px;
+    align-items: safe center;
   }
 
   .completion-panel {
@@ -815,13 +877,41 @@ kbd {
   }
 
   .completion-panel h1 {
-    font-size: 22px;
+    font-size: 24px;
   }
 
   .completion-panel p {
-    margin: 6px 0 10px;
+    margin: 6px 0 9px;
     font-size: 9px;
     line-height: 1.4;
+  }
+
+  .completion-results {
+    gap: 5px;
+    margin-bottom: 9px;
+  }
+
+  .completion-result {
+    gap: 4px;
+    padding: 7px 4px;
+  }
+
+  .completion-result span {
+    font-size: 7px;
+  }
+
+  .completion-result strong {
+    font-size: 19px;
+  }
+
+  .completion-actions {
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .completion-actions button {
+    width: 100%;
+    flex-basis: auto;
   }
 
   .completion-panel button {
