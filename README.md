@@ -20,7 +20,7 @@ No build step or package installation is required. Open `index.html` in a modern
 
 ## Objective
 
-**Level 1 – Restore the Skydock:** Collect all four glowing parts. Orange and Blue each contain two parts, and their platforms are only solid in the matching dimension. The drifting platforms carry the player while standing on them. Return to the shared assembly bench on the right side of the workshop and press `F` once for each collected part.
+**Level 1 – Restore the Skydock:** Collect all four glowing parts. Orange and Blue each contain two parts, and their platforms are only solid in the matching dimension. The drifting platforms carry the player while standing on them, slow down and pause at the ends of their tracks, then glide back. At the far end, they line up with neighboring platforms to make the route easier to cross. Return to the shared assembly bench on the right side of the workshop and press `F` once for each collected part.
 
 Completing Level 1 unlocks **Level 2 – Repair the Blue Phase Engine**. Collect the Resonance crystal and Phase coil in the Blue dimension, then assemble both at the bench. The progress bar tracks collected parts and completed assemblies for the current level. Use the **Restart Level** button or press `R` to restart the current level; unlocked levels remain available.
 

@@ -56,7 +56,7 @@ const platforms = [
     height: 20,
     kind: 'wood',
     dimension: 'orange',
-    drift: { minX: 154, maxX: 236, speed: 38, direction: 1, progress: 0, pauseRemaining: 0, pauseDuration: 0.65 },
+    drift: { minX: 154, maxX: 472, speed: 48, direction: 1, progress: 0, pauseRemaining: 0, pauseDuration: 0.85 },
   },
   {
     x: 402,
@@ -66,7 +66,7 @@ const platforms = [
     height: 20,
     kind: 'metal',
     dimension: 'blue',
-    drift: { minX: 402, maxX: 510, speed: 43, direction: 1, progress: 0, pauseRemaining: 0, pauseDuration: 0.75 },
+    drift: { minX: 402, maxX: 592, speed: 44, direction: 1, progress: 0, pauseRemaining: 0, pauseDuration: 0.85 },
   },
   { x: 650, y: 370, width: 176, height: 20, kind: 'wood', dimension: 'orange' },
   { x: 748, y: 258, width: 122, height: 20, kind: 'metal', dimension: 'blue' },
@@ -312,7 +312,7 @@ function updatePlatforms(delta) {
     }
 
     const travelDistance = drift.maxX - drift.minX;
-    const travelDuration = travelDistance / drift.speed;
+    const travelDuration = Math.PI * travelDistance / (2 * drift.speed);
     drift.progress = Math.min(1, drift.progress + delta / travelDuration);
     const easedProgress = (1 - Math.cos(drift.progress * Math.PI)) / 2;
     const travelProgress = drift.direction > 0 ? easedProgress : 1 - easedProgress;
@@ -370,7 +370,6 @@ function update(delta) {
     player.jumpBuffer = 0;
   }
 
-  const previousPlayerX = player.x;
   const previousBottom = player.y + player.height;
   player.x += player.velocityX * delta;
   player.x = Math.max(12, Math.min(width - player.width - 12, player.x));
@@ -388,21 +387,26 @@ function update(delta) {
 
   if (player.velocityY >= 0) {
     const nextBottom = player.y + player.height;
+    let landingPlatform = null;
+
     for (const platform of platforms) {
       const dimensionMatches = platform.dimension === null || platform.dimension === dimension;
-      const overlapsX = overlapsPlatformHorizontally(previousPlayerX, player.x, platform);
+      const overlapsX = overlapsPlatformHorizontally(player.x, platform);
       const crossedTop = previousBottom <= platform.y && nextBottom >= platform.y;
-      if (dimensionMatches && overlapsX && crossedTop) {
-        if (!wasGrounded && player.velocityY > 90) {
-          player.landingImpact = Math.min(1, Math.max(0.25, player.velocityY / maximumFallSpeed));
-          player.landingTimer = 0;
-        }
-        player.y = platform.y - player.height;
-        player.velocityY = 0;
-        player.grounded = true;
-        player.groundedPlatform = platform;
-        break;
+      if (dimensionMatches && overlapsX && crossedTop && (!landingPlatform || platform.y < landingPlatform.y)) {
+        landingPlatform = platform;
       }
+    }
+
+    if (landingPlatform) {
+      if (!wasGrounded && player.velocityY > 90) {
+        player.landingImpact = Math.min(1, Math.max(0.25, player.velocityY / maximumFallSpeed));
+        player.landingTimer = 0;
+      }
+      player.y = landingPlatform.y - player.height;
+      player.velocityY = 0;
+      player.grounded = true;
+      player.groundedPlatform = landingPlatform;
     }
   }
 
@@ -626,12 +630,8 @@ function restartGame() {
   updatePartsHud();
 }
 
-function overlapsPlatformHorizontally(previousPlayerX, playerX, platform) {
-  const playerLeft = Math.min(previousPlayerX, playerX);
-  const playerRight = Math.max(previousPlayerX, playerX) + player.width;
-  const platformLeft = Math.min(platform.previousX, platform.x);
-  const platformRight = Math.max(platform.previousX, platform.x) + platform.width;
-  return playerRight > platformLeft && playerLeft < platformRight;
+function overlapsPlatformHorizontally(playerX, platform) {
+  return playerX + player.width > platform.x && playerX < platform.x + platform.width;
 }
 
 function approach(value, target, amount) {
@@ -1252,6 +1252,27 @@ function drawPlatforms(palette, activeDimension) {
     const platformPalette = platform.dimension === null ? palette : palettes[platform.dimension];
     context.save();
     context.globalAlpha = isActive ? 1 : 0.28;
+    if (platform.drift) {
+      const trackY = platform.y + platform.height + 15;
+      const trackStart = platform.drift.minX + platform.width / 2;
+      const trackEnd = platform.drift.maxX + platform.width / 2;
+      context.save();
+      context.globalAlpha = isActive ? 0.3 : 0.1;
+      context.strokeStyle = platformPalette.accentLight;
+      context.lineWidth = 2;
+      context.beginPath();
+      context.moveTo(trackStart, trackY);
+      context.lineTo(trackEnd, trackY);
+      context.stroke();
+      context.fillStyle = platformPalette.accentLight;
+      for (const endpoint of [trackStart, trackEnd]) {
+        context.beginPath();
+        context.arc(endpoint, trackY, 3, 0, Math.PI * 2);
+        context.fill();
+      }
+      context.restore();
+    }
+
     context.fillStyle = 'rgba(32, 39, 36, 0.24)';
     context.fillRect(platform.x + 5, platform.y + platform.height, platform.width - 1, 9);
     context.fillStyle = isMetal ? platformPalette.metal : platformPalette.platform;
