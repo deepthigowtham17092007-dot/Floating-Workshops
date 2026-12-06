@@ -15,7 +15,6 @@
 }
 
 body {
-  min-width: 320px;
   min-height: 100vh;
   margin: 0;
   display: grid;
@@ -263,6 +262,101 @@ body {
 .dimension-readout[data-dimension="blue"] strong {
   color: var(--blue);
   text-shadow: 0 0 10px rgba(102, 185, 232, 0.3);
+}
+
+.instructions-panel {
+  border-bottom: 1px solid var(--line);
+  background: rgba(35, 52, 55, 0.28);
+}
+
+.instructions-panel summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 40px;
+  padding: 8px 10px;
+  color: var(--ink);
+  cursor: pointer;
+  list-style: none;
+}
+
+.instructions-panel summary::-webkit-details-marker {
+  display: none;
+}
+
+.instructions-panel summary::after {
+  flex: 0 0 auto;
+  color: #b6d59c;
+  content: "+";
+  font-size: 16px;
+}
+
+.instructions-panel[open] summary::after {
+  content: "-";
+}
+
+.instructions-panel summary:focus-visible {
+  outline: 2px solid #cce5bd;
+  outline-offset: -2px;
+}
+
+.instructions-heading {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+}
+
+.instructions-heading strong {
+  color: #d7edb5;
+  font-family: 'Barlow Condensed', Impact, sans-serif;
+  font-size: 16px;
+  letter-spacing: 0.06em;
+}
+
+.instructions-heading span {
+  color: var(--muted);
+  font-size: 9px;
+}
+
+.instructions-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1px;
+  border-top: 1px solid rgba(115, 137, 127, 0.22);
+}
+
+.instruction-card {
+  min-width: 0;
+  padding: 11px 12px;
+  background: rgba(24, 39, 42, 0.55);
+}
+
+.instruction-card h2 {
+  margin: 0 0 7px;
+  color: #e6d29a;
+  font-family: 'Barlow Condensed', Impact, sans-serif;
+  font-size: 14px;
+  letter-spacing: 0.05em;
+}
+
+.instruction-card p {
+  margin: 5px 0 0;
+  color: #c3d0c8;
+  font-size: 9px;
+  line-height: 1.6;
+}
+
+.instruction-card p strong {
+  color: #e4d39f;
+}
+
+.instruction-card kbd {
+  min-width: 19px;
+  height: 18px;
+  padding: 0 4px;
+  font-size: 8px;
 }
 
 .hint-bar {
@@ -596,6 +690,23 @@ kbd {
     flex-direction: column;
     gap: 10px;
     padding: 10px 0;
+  }
+
+  .instructions-panel summary {
+    gap: 8px;
+    padding: 9px 8px;
+  }
+
+  .instructions-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .instruction-card {
+    padding: 9px 10px;
+  }
+
+  .instruction-card p {
+    font-size: 9px;
   }
 
   .hint-bar {

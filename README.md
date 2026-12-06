@@ -6,6 +6,8 @@ A small 2D platform game set in a workshop suspended above the clouds. Explore t
 
 No build step or package installation is required. Open `index.html` in a modern browser. For local development, open the project folder in VS Code and use a static file server such as the Live Server extension.
 
+The game opens with a **How to Play** guide covering controls, dimensions, collecting parts, and both level goals. Collapse it with its heading when you are ready for more room to play.
+
 ## Controls
 
 | Key | Action |
